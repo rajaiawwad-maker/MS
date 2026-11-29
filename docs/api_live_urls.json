@@ -1,0 +1,95 @@
+{
+  "name": "DJ & RAK API v1 — Live URLs",
+  "baseUrl": "https://awwadevents.com/api/v1",
+  "authHeader": "Authorization: Bearer <access_token>",
+  "contentType": "application/json",
+  "notes": "Send dates as DD/MM/YYYY. List endpoints accept ?page=1&per_page=20 (max 100) and ?q= for search. `permission` = required permission (Administrator role bypasses all). `public` = true means no token required.",
+  "count": 72,
+  "endpoints": [
+    { "module": "Auth", "action": "Login", "method": "POST", "path": "/auth/login", "url": "https://awwadevents.com/api/v1/auth/login", "permission": null, "public": true },
+    { "module": "Auth", "action": "Logout", "method": "POST", "path": "/auth/logout", "url": "https://awwadevents.com/api/v1/auth/logout", "permission": null, "public": false },
+    { "module": "Auth", "action": "Current user", "method": "GET", "path": "/auth/me", "url": "https://awwadevents.com/api/v1/auth/me", "permission": null, "public": false },
+
+    { "module": "Dashboard", "action": "Stats", "method": "GET", "path": "/dashboard/stats", "url": "https://awwadevents.com/api/v1/dashboard/stats", "permission": "view_dashboard", "public": false },
+    { "module": "Dashboard", "action": "Recent activity", "method": "GET", "path": "/dashboard/recent_activity", "url": "https://awwadevents.com/api/v1/dashboard/recent_activity", "permission": "view_dashboard", "public": false },
+
+    { "module": "Bookings", "action": "List", "method": "GET", "path": "/bookings", "url": "https://awwadevents.com/api/v1/bookings", "permission": "view_bookings", "public": false },
+    { "module": "Bookings", "action": "Detail", "method": "GET", "path": "/bookings/{id}", "url": "https://awwadevents.com/api/v1/bookings/{id}", "permission": "view_bookings", "public": false },
+    { "module": "Bookings", "action": "Create", "method": "POST", "path": "/bookings", "url": "https://awwadevents.com/api/v1/bookings", "permission": "create_bookings", "public": false },
+    { "module": "Bookings", "action": "Update", "method": "PUT", "path": "/bookings/{id}", "url": "https://awwadevents.com/api/v1/bookings/{id}", "permission": "edit_bookings", "public": false },
+    { "module": "Bookings", "action": "Cancel", "method": "POST", "path": "/bookings/{id}/cancel", "url": "https://awwadevents.com/api/v1/bookings/{id}/cancel", "permission": "cancel_bookings", "public": false },
+    { "module": "Bookings", "action": "Set status", "method": "POST", "path": "/bookings/{id}/status", "url": "https://awwadevents.com/api/v1/bookings/{id}/status", "permission": "edit_bookings", "public": false },
+    { "module": "Bookings", "action": "Regenerate token", "method": "POST", "path": "/bookings/{id}/regenerate_token", "url": "https://awwadevents.com/api/v1/bookings/{id}/regenerate_token", "permission": "edit_bookings", "public": false },
+    { "module": "Bookings", "action": "Invoice", "method": "GET", "path": "/bookings/{id}/invoice", "url": "https://awwadevents.com/api/v1/bookings/{id}/invoice", "permission": "view_bookings", "public": false },
+
+    { "module": "Calendar", "action": "List", "method": "GET", "path": "/calendar", "url": "https://awwadevents.com/api/v1/calendar", "permission": "view_calendar", "public": false },
+    { "module": "Calendar", "action": "Download", "method": "GET", "path": "/calendar/download/{id}", "url": "https://awwadevents.com/api/v1/calendar/download/{id}", "permission": "view_calendar", "public": false },
+
+    { "module": "Clients", "action": "List", "method": "GET", "path": "/clients", "url": "https://awwadevents.com/api/v1/clients", "permission": "view_clients", "public": false },
+    { "module": "Clients", "action": "Detail", "method": "GET", "path": "/clients/{id}", "url": "https://awwadevents.com/api/v1/clients/{id}", "permission": "view_clients", "public": false },
+    { "module": "Clients", "action": "Create", "method": "POST", "path": "/clients", "url": "https://awwadevents.com/api/v1/clients", "permission": "manage_clients", "public": false },
+    { "module": "Clients", "action": "Update", "method": "PUT", "path": "/clients/{id}", "url": "https://awwadevents.com/api/v1/clients/{id}", "permission": "manage_clients", "public": false },
+    { "module": "Clients", "action": "Delete", "method": "DELETE", "path": "/clients/{id}", "url": "https://awwadevents.com/api/v1/clients/{id}", "permission": "manage_clients", "public": false },
+    { "module": "Clients", "action": "Statement", "method": "GET", "path": "/clients/{id}/statement", "url": "https://awwadevents.com/api/v1/clients/{id}/statement", "permission": "view_financials", "public": false },
+
+    { "module": "Inventory", "action": "Categories list", "method": "GET", "path": "/categories", "url": "https://awwadevents.com/api/v1/categories", "permission": null, "public": false },
+    { "module": "Inventory", "action": "Category create", "method": "POST", "path": "/categories", "url": "https://awwadevents.com/api/v1/categories", "permission": "manage_setup", "public": false },
+    { "module": "Inventory", "action": "Category update", "method": "PUT", "path": "/categories/{id}", "url": "https://awwadevents.com/api/v1/categories/{id}", "permission": "manage_setup", "public": false },
+    { "module": "Inventory", "action": "Category delete", "method": "DELETE", "path": "/categories/{id}", "url": "https://awwadevents.com/api/v1/categories/{id}", "permission": "manage_setup", "public": false },
+    { "module": "Inventory", "action": "Item types list", "method": "GET", "path": "/item-types", "url": "https://awwadevents.com/api/v1/item-types", "permission": null, "public": false },
+    { "module": "Inventory", "action": "Item type create", "method": "POST", "path": "/item-types", "url": "https://awwadevents.com/api/v1/item-types", "permission": "manage_setup", "public": false },
+    { "module": "Inventory", "action": "Item type update", "method": "PUT", "path": "/item-types/{id}", "url": "https://awwadevents.com/api/v1/item-types/{id}", "permission": "manage_setup", "public": false },
+    { "module": "Inventory", "action": "Item type delete", "method": "DELETE", "path": "/item-types/{id}", "url": "https://awwadevents.com/api/v1/item-types/{id}", "permission": "manage_setup", "public": false },
+    { "module": "Inventory", "action": "Item type availability", "method": "GET", "path": "/item-types/{id}/availability", "url": "https://awwadevents.com/api/v1/item-types/{id}/availability", "permission": null, "public": false },
+    { "module": "Inventory", "action": "Availability (bulk)", "method": "GET", "path": "/availability/item-types", "url": "https://awwadevents.com/api/v1/availability/item-types", "permission": null, "public": false },
+    { "module": "Inventory", "action": "Inventory items list", "method": "GET", "path": "/inventory-items", "url": "https://awwadevents.com/api/v1/inventory-items", "permission": "manage_inventory", "public": false },
+    { "module": "Inventory", "action": "Inventory item create", "method": "POST", "path": "/inventory-items", "url": "https://awwadevents.com/api/v1/inventory-items", "permission": "manage_inventory", "public": false },
+    { "module": "Inventory", "action": "Inventory item update", "method": "PUT", "path": "/inventory-items/{id}", "url": "https://awwadevents.com/api/v1/inventory-items/{id}", "permission": "manage_inventory", "public": false },
+    { "module": "Inventory", "action": "Inventory item delete", "method": "DELETE", "path": "/inventory-items/{id}", "url": "https://awwadevents.com/api/v1/inventory-items/{id}", "permission": "manage_inventory", "public": false },
+
+    { "module": "Expenses", "action": "Expense types list", "method": "GET", "path": "/expense-types", "url": "https://awwadevents.com/api/v1/expense-types", "permission": null, "public": false },
+    { "module": "Expenses", "action": "Expense type create", "method": "POST", "path": "/expense-types", "url": "https://awwadevents.com/api/v1/expense-types", "permission": "manage_setup", "public": false },
+    { "module": "Expenses", "action": "Expense type update", "method": "PUT", "path": "/expense-types/{id}", "url": "https://awwadevents.com/api/v1/expense-types/{id}", "permission": "manage_setup", "public": false },
+    { "module": "Expenses", "action": "Expense type delete", "method": "DELETE", "path": "/expense-types/{id}", "url": "https://awwadevents.com/api/v1/expense-types/{id}", "permission": "manage_setup", "public": false },
+    { "module": "Expenses", "action": "Expenses list", "method": "GET", "path": "/expenses", "url": "https://awwadevents.com/api/v1/expenses", "permission": "view_expenses", "public": false },
+    { "module": "Expenses", "action": "Expense create", "method": "POST", "path": "/expenses", "url": "https://awwadevents.com/api/v1/expenses", "permission": "manage_expenses", "public": false },
+    { "module": "Expenses", "action": "Expense update", "method": "PUT", "path": "/expenses/{id}", "url": "https://awwadevents.com/api/v1/expenses/{id}", "permission": "manage_expenses", "public": false },
+    { "module": "Expenses", "action": "Expense delete", "method": "DELETE", "path": "/expenses/{id}", "url": "https://awwadevents.com/api/v1/expenses/{id}", "permission": "manage_expenses", "public": false },
+
+    { "module": "Payments", "action": "List", "method": "GET", "path": "/payments", "url": "https://awwadevents.com/api/v1/payments", "permission": "view_bookings", "public": false },
+    { "module": "Payments", "action": "Create", "method": "POST", "path": "/payments", "url": "https://awwadevents.com/api/v1/payments", "permission": "record_payments", "public": false },
+    { "module": "Payments", "action": "Delete", "method": "DELETE", "path": "/payments/{id}", "url": "https://awwadevents.com/api/v1/payments/{id}", "permission": "record_payments", "public": false },
+
+    { "module": "Reports", "action": "Bookings", "method": "GET", "path": "/reports/bookings", "url": "https://awwadevents.com/api/v1/reports/bookings", "permission": "view_reports", "public": false },
+    { "module": "Reports", "action": "Bookings CSV", "method": "GET", "path": "/reports/bookings/export/csv", "url": "https://awwadevents.com/api/v1/reports/bookings/export/csv", "permission": "view_reports", "public": false },
+    { "module": "Reports", "action": "Financial summary", "method": "GET", "path": "/reports/financial-summary", "url": "https://awwadevents.com/api/v1/reports/financial-summary", "permission": "view_financials", "public": false },
+    { "module": "Reports", "action": "Expenses", "method": "GET", "path": "/reports/expenses", "url": "https://awwadevents.com/api/v1/reports/expenses", "permission": "view_financials", "public": false },
+    { "module": "Reports", "action": "Expenses CSV", "method": "GET", "path": "/reports/expenses/export/csv", "url": "https://awwadevents.com/api/v1/reports/expenses/export/csv", "permission": "view_financials", "public": false },
+    { "module": "Reports", "action": "Inventory", "method": "GET", "path": "/reports/inventory", "url": "https://awwadevents.com/api/v1/reports/inventory", "permission": "manage_inventory", "public": false },
+    { "module": "Reports", "action": "Client statement", "method": "GET", "path": "/reports/client-statement/{id}", "url": "https://awwadevents.com/api/v1/reports/client-statement/{id}", "permission": "view_financials", "public": false },
+
+    { "module": "Users", "action": "Users list", "method": "GET", "path": "/users", "url": "https://awwadevents.com/api/v1/users", "permission": "manage_users", "public": false },
+    { "module": "Users", "action": "User detail", "method": "GET", "path": "/users/{id}", "url": "https://awwadevents.com/api/v1/users/{id}", "permission": "manage_users", "public": false },
+    { "module": "Users", "action": "Create user", "method": "POST", "path": "/users", "url": "https://awwadevents.com/api/v1/users", "permission": "manage_users", "public": false },
+    { "module": "Users", "action": "Update user", "method": "PUT", "path": "/users/{id}", "url": "https://awwadevents.com/api/v1/users/{id}", "permission": "manage_users", "public": false },
+    { "module": "Users", "action": "Deactivate user", "method": "POST", "path": "/users/{id}/deactivate", "url": "https://awwadevents.com/api/v1/users/{id}/deactivate", "permission": "manage_users", "public": false },
+    { "module": "Users", "action": "Roles", "method": "GET", "path": "/roles", "url": "https://awwadevents.com/api/v1/roles", "permission": "manage_users", "public": false },
+    { "module": "Users", "action": "Permissions", "method": "GET", "path": "/permissions", "url": "https://awwadevents.com/api/v1/permissions", "permission": "manage_users", "public": false },
+    { "module": "Users", "action": "User permissions", "method": "GET", "path": "/users/{id}/permissions", "url": "https://awwadevents.com/api/v1/users/{id}/permissions", "permission": "manage_users", "public": false },
+
+    { "module": "Settings", "action": "Get settings", "method": "GET", "path": "/settings", "url": "https://awwadevents.com/api/v1/settings", "permission": "manage_settings", "public": false },
+    { "module": "Settings", "action": "Update settings", "method": "PUT", "path": "/settings", "url": "https://awwadevents.com/api/v1/settings", "permission": "manage_settings", "public": false },
+
+    { "module": "Profile", "action": "Get profile", "method": "GET", "path": "/profile", "url": "https://awwadevents.com/api/v1/profile", "permission": null, "public": false },
+    { "module": "Profile", "action": "Update profile", "method": "PUT", "path": "/profile", "url": "https://awwadevents.com/api/v1/profile", "permission": null, "public": false },
+    { "module": "Profile", "action": "Change password", "method": "POST", "path": "/profile/password", "url": "https://awwadevents.com/api/v1/profile/password", "permission": null, "public": false },
+
+    { "module": "Public", "action": "Confirm (view)", "method": "GET", "path": "/public/confirm/{token}", "url": "https://awwadevents.com/api/v1/public/confirm/{token}", "permission": null, "public": true },
+    { "module": "Public", "action": "Confirm (submit)", "method": "POST", "path": "/public/confirm/{token}", "url": "https://awwadevents.com/api/v1/public/confirm/{token}", "permission": null, "public": true },
+
+    { "module": "Misc", "action": "Search", "method": "GET", "path": "/search", "url": "https://awwadevents.com/api/v1/search?q=...", "permission": null, "public": false },
+    { "module": "Misc", "action": "Audit logs", "method": "GET", "path": "/audit-logs", "url": "https://awwadevents.com/api/v1/audit-logs", "permission": "view_audit_logs", "public": false },
+    { "module": "Misc", "action": "i18n dictionary", "method": "GET", "path": "/i18n/{lang}", "url": "https://awwadevents.com/api/v1/i18n/{lang}", "permission": null, "public": true },
+    { "module": "Misc", "action": "i18n set", "method": "POST", "path": "/i18n/set", "url": "https://awwadevents.com/api/v1/i18n/set", "permission": null, "public": false }
+  ]
+}

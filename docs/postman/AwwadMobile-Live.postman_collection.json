@@ -1,0 +1,556 @@
+{
+  "info": {
+    "_postman_id": "b8d2f1a4-5c3e-4a76-b0d9-3e6f1c2a9b57",
+    "name": "DJ & RAK API v1 — Live (awwadevents.com)",
+    "description": "REST API v1 collection for the DJ & RAK Inventory Rental System. Every request already points at the LIVE base URL: https://awwadevents.com/api/v1 — import and run; only the token needs to be captured (the Login request does it automatically).\n\nFor local testing, edit the collection variable `baseUrl` and change the URLs to {{baseUrl}}/... or find/replace the domain.\n\nAuth: POST /auth/login with {username, password}; the Test script stores data.access_token into the `token` collection variable, which is sent as a Bearer token on all requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [ "" ]
+      }
+    }
+  ],
+  "variable": [
+    { "key": "token", "value": "", "type": "string" },
+    { "key": "lang", "value": "en", "type": "string" },
+    { "key": "clientId", "value": "1", "type": "string" },
+    { "key": "bookingId", "value": "1", "type": "string" },
+    { "key": "categoryId", "value": "1", "type": "string" },
+    { "key": "itemTypeId", "value": "1", "type": "string" },
+    { "key": "inventoryItemId", "value": "1", "type": "string" },
+    { "key": "expenseTypeId", "value": "1", "type": "string" },
+    { "key": "expenseId", "value": "1", "type": "string" },
+    { "key": "paymentId", "value": "1", "type": "string" },
+    { "key": "userId", "value": "1", "type": "string" },
+    { "key": "calendarId", "value": "1", "type": "string" },
+    { "key": "confirmToken", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login succeeded', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.access_token) {",
+                  "    pm.collectionVariables.set('token', json.data.access_token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "https://awwadevents.com/api/v1/auth/login" }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": { "method": "POST", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/auth/logout" } }
+        },
+        {
+          "name": "Me",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/auth/me" } }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "Stats",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/dashboard/stats" } }
+        },
+        {
+          "name": "Recent Activity",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/dashboard/recent_activity" } }
+        }
+      ]
+    },
+    {
+      "name": "Bookings",
+      "item": [
+        {
+          "name": "List",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/bookings" } }
+        },
+        {
+          "name": "Detail",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/bookings/{{bookingId}}" } }
+        },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_id\": {{clientId}},\n  \"date_from\": \"01/12/2026\",\n  \"date_to\": \"03/12/2026\",\n  \"quoted_amount\": 500\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "https://awwadevents.com/api/v1/bookings" }
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PUT",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_id\": {{clientId}},\n  \"date_from\": \"01/12/2026\",\n  \"date_to\": \"04/12/2026\",\n  \"quoted_amount\": 600\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "https://awwadevents.com/api/v1/bookings/{{bookingId}}" }
+          }
+        },
+        {
+          "name": "Cancel",
+          "request": { "method": "POST", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/bookings/{{bookingId}}/cancel" } }
+        },
+        {
+          "name": "Set Status",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"confirmed\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "https://awwadevents.com/api/v1/bookings/{{bookingId}}/status" }
+          }
+        },
+        {
+          "name": "Regenerate Token",
+          "request": { "method": "POST", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/bookings/{{bookingId}}/regenerate_token" } }
+        },
+        {
+          "name": "Invoice",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/bookings/{{bookingId}}/invoice" } }
+        }
+      ]
+    },
+    {
+      "name": "Calendar",
+      "item": [
+        {
+          "name": "List",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/calendar" } }
+        },
+        {
+          "name": "Download",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/calendar/download/{{calendarId}}" } }
+        }
+      ]
+    },
+    {
+      "name": "Clients",
+      "item": [
+        {
+          "name": "List",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/clients" } }
+        },
+        {
+          "name": "Detail",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/clients/{{clientId}}" } }
+        },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Client\",\n  \"phone\": \"0500000000\",\n  \"email\": \"client@example.com\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "https://awwadevents.com/api/v1/clients" }
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PUT",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Client Updated\",\n  \"phone\": \"0500000000\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "https://awwadevents.com/api/v1/clients/{{clientId}}" }
+          }
+        },
+        {
+          "name": "Delete",
+          "request": { "method": "DELETE", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/clients/{{clientId}}" } }
+        },
+        {
+          "name": "Statement",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/clients/{{clientId}}/statement" } }
+        }
+      ]
+    },
+    {
+      "name": "Inventory",
+      "item": [
+        {
+          "name": "Categories List",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/categories" } }
+        },
+        {
+          "name": "Categories Create",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Sound Systems\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "https://awwadevents.com/api/v1/categories" }
+          }
+        },
+        {
+          "name": "Categories Update",
+          "request": {
+            "method": "PUT",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Sound Systems\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "https://awwadevents.com/api/v1/categories/{{categoryId}}" }
+          }
+        },
+        {
+          "name": "Categories Delete",
+          "request": { "method": "DELETE", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/categories/{{categoryId}}" } }
+        },
+        {
+          "name": "Item Types List",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/item-types" } }
+        },
+        {
+          "name": "Item Types Create",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Speaker 12 inch\",\n  \"category_id\": {{categoryId}},\n  \"quantity\": 10\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "https://awwadevents.com/api/v1/item-types" }
+          }
+        },
+        {
+          "name": "Item Types Update",
+          "request": {
+            "method": "PUT",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Speaker 12 inch\",\n  \"category_id\": {{categoryId}},\n  \"quantity\": 12\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "https://awwadevents.com/api/v1/item-types/{{itemTypeId}}" }
+          }
+        },
+        {
+          "name": "Item Types Delete",
+          "request": { "method": "DELETE", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/item-types/{{itemTypeId}}" } }
+        },
+        {
+          "name": "Item Type Availability",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/item-types/{{itemTypeId}}/availability" } }
+        },
+        {
+          "name": "Item Types Availability (Bulk)",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/availability/item-types" } }
+        },
+        {
+          "name": "Inventory Items List",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/inventory-items" } }
+        },
+        {
+          "name": "Inventory Items Create",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"item_type_id\": {{itemTypeId}},\n  \"serial_number\": \"SN-0001\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "https://awwadevents.com/api/v1/inventory-items" }
+          }
+        },
+        {
+          "name": "Inventory Items Update",
+          "request": {
+            "method": "PUT",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"item_type_id\": {{itemTypeId}},\n  \"serial_number\": \"SN-0001\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "https://awwadevents.com/api/v1/inventory-items/{{inventoryItemId}}" }
+          }
+        },
+        {
+          "name": "Inventory Items Delete",
+          "request": { "method": "DELETE", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/inventory-items/{{inventoryItemId}}" } }
+        }
+      ]
+    },
+    {
+      "name": "Expenses",
+      "item": [
+        {
+          "name": "Expense Types List",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/expense-types" } }
+        },
+        {
+          "name": "Expense Types Create",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Transport\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "https://awwadevents.com/api/v1/expense-types" }
+          }
+        },
+        {
+          "name": "Expense Types Update",
+          "request": {
+            "method": "PUT",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Transport\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "https://awwadevents.com/api/v1/expense-types/{{expenseTypeId}}" }
+          }
+        },
+        {
+          "name": "Expense Types Delete",
+          "request": { "method": "DELETE", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/expense-types/{{expenseTypeId}}" } }
+        },
+        {
+          "name": "Expenses List",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/expenses" } }
+        },
+        {
+          "name": "Expenses Create",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"type_id\": {{expenseTypeId}},\n  \"date\": \"01/12/2026\",\n  \"amount\": 150\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "https://awwadevents.com/api/v1/expenses" }
+          }
+        },
+        {
+          "name": "Expenses Update",
+          "request": {
+            "method": "PUT",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"type_id\": {{expenseTypeId}},\n  \"date\": \"01/12/2026\",\n  \"amount\": 175\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "https://awwadevents.com/api/v1/expenses/{{expenseId}}" }
+          }
+        },
+        {
+          "name": "Expenses Delete",
+          "request": { "method": "DELETE", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/expenses/{{expenseId}}" } }
+        }
+      ]
+    },
+    {
+      "name": "Payments",
+      "item": [
+        {
+          "name": "List",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/payments" } }
+        },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"booking_id\": {{bookingId}},\n  \"payment_date\": \"01/12/2026\",\n  \"amount\": 200\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "https://awwadevents.com/api/v1/payments" }
+          }
+        },
+        {
+          "name": "Delete",
+          "request": { "method": "DELETE", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/payments/{{paymentId}}" } }
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "item": [
+        {
+          "name": "Bookings",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/reports/bookings" } }
+        },
+        {
+          "name": "Bookings CSV",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/reports/bookings/export/csv" } }
+        },
+        {
+          "name": "Financial Summary",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/reports/financial-summary" } }
+        },
+        {
+          "name": "Expenses",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/reports/expenses" } }
+        },
+        {
+          "name": "Expenses CSV",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/reports/expenses/export/csv" } }
+        },
+        {
+          "name": "Inventory",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/reports/inventory" } }
+        },
+        {
+          "name": "Client Statement",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/reports/client-statement/{{clientId}}" } }
+        }
+      ]
+    },
+    {
+      "name": "Users & Roles",
+      "item": [
+        {
+          "name": "Users List",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/users" } }
+        },
+        {
+          "name": "User Detail",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/users/{{userId}}" } }
+        },
+        {
+          "name": "Create User",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"New User\",\n  \"username\": \"newuser\",\n  \"email\": \"newuser@example.com\",\n  \"password\": \"password123\",\n  \"role_id\": 2\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "https://awwadevents.com/api/v1/users" }
+          }
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PUT",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"New User Updated\",\n  \"email\": \"newuser@example.com\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "https://awwadevents.com/api/v1/users/{{userId}}" }
+          }
+        },
+        {
+          "name": "Deactivate User",
+          "request": { "method": "POST", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/users/{{userId}}/deactivate" } }
+        },
+        {
+          "name": "Roles",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/roles" } }
+        },
+        {
+          "name": "Permissions",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/permissions" } }
+        },
+        {
+          "name": "User Permissions",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/users/{{userId}}/permissions" } }
+        }
+      ]
+    },
+    {
+      "name": "Settings",
+      "item": [
+        {
+          "name": "Get",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/settings" } }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PUT",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"company_name\": \"DJ & RAK\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "https://awwadevents.com/api/v1/settings" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profile",
+      "item": [
+        {
+          "name": "Get",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/profile" } }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PUT",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Rajai Awwad\",\n  \"email\": \"me@example.com\",\n  \"phone\": \"0500000000\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "https://awwadevents.com/api/v1/profile" }
+          }
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"old_password\": \"oldpass123\",\n  \"new_password\": \"newpass123\",\n  \"confirm_password\": \"newpass123\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "https://awwadevents.com/api/v1/profile/password" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Public",
+      "item": [
+        {
+          "name": "Confirm (GET)",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/public/confirm/{{confirmToken}}" } }
+        },
+        {
+          "name": "Confirm (POST)",
+          "request": { "method": "POST", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/public/confirm/{{confirmToken}}" } }
+        }
+      ]
+    },
+    {
+      "name": "Misc",
+      "item": [
+        {
+          "name": "Search",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/search?q=test" } }
+        },
+        {
+          "name": "Audit Logs",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/audit-logs" } }
+        },
+        {
+          "name": "i18n Dictionary",
+          "request": { "method": "GET", "header": [], "url": { "raw": "https://awwadevents.com/api/v1/i18n/{{lang}}" } }
+        },
+        {
+          "name": "i18n Set",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"lang\": \"ar\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "https://awwadevents.com/api/v1/i18n/set" }
+          }
+        }
+      ]
+    }
+  ]
+}

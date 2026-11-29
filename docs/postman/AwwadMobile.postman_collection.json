@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "a7c1e9d2-4b6f-4e18-9c53-2f7d0a6b8e41",
     "name": "DJ & RAK API v1 — AwwadMobile",
-    "description": "REST API v1 collection for the DJ & RAK Inventory Rental System, generated from api/v1/includes/routes.php.\n\nBase path mirrors the GitHub repo layout: repo `MS` -> folder `api/v1` (served at /project/MS/api/v1).\n\n- `baseUrl` default: http://localhost/project/MS/api/v1\n- For testing from a phone on the LAN, change the host to your PC IP, e.g. http://192.168.1.100/project/MS/api/v1 (the AwwadMobile app default).\n\nAuth: POST /auth/login with {username, password}; the Test script stores data.access_token into the `token` collection variable, which is sent as a Bearer token on all requests.",
+    "description": "REST API v1 collection for the DJ & RAK Inventory Rental System, generated from api/v1/includes/routes.php.\n\nBase path mirrors the GitHub repo layout: repo `MS` -> folder `api/v1`.\n\n- `baseUrl` default (live): https://awwadevents.com/api/v1\n- Local (XAMPP): http://localhost/project/MS/api/v1\n- Phone on LAN: http://<YOUR-PC-IP>/project/MS/api/v1 (e.g. http://192.168.1.100/project/MS/api/v1 - the AwwadMobile app default).\n\nAuth: POST /auth/login with {username, password}; the Test script stores data.access_token into the `token` collection variable, which is sent as a Bearer token on all requests.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -27,7 +27,7 @@
     }
   ],
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost/project/MS/api/v1", "type": "string" },
+    { "key": "baseUrl", "value": "https://awwadevents.com/api/v1", "type": "string" },
     { "key": "token", "value": "", "type": "string" },
     { "key": "lang", "value": "en", "type": "string" },
     { "key": "clientId", "value": "1", "type": "string" },
