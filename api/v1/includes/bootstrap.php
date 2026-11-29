@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../../../config.php';
 define('API_ROOT', __DIR__ . '/..');
 require_once API_ROOT . '/includes/response.php';
 require_once API_ROOT . '/includes/auth.php';
