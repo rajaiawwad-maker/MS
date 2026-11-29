@@ -1,0 +1,559 @@
+{
+  "info": {
+    "_postman_id": "a7c1e9d2-4b6f-4e18-9c53-2f7d0a6b8e41",
+    "name": "DJ & RAK API v1 — AwwadMobile",
+    "description": "REST API v1 collection for the DJ & RAK Inventory Rental System, generated from api/v1/includes/routes.php.\n\nBase path mirrors the GitHub repo layout: repo `MS` -> folder `api/v1` (served at /project/MS/api/v1).\n\n- `baseUrl` default: http://localhost/project/MS/api/v1\n- For testing from a phone on the LAN, change the host to your PC IP, e.g. http://192.168.1.100/project/MS/api/v1 (the AwwadMobile app default).\n\nAuth: POST /auth/login with {username, password}; the Test script stores data.access_token into the `token` collection variable, which is sent as a Bearer token on all requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost/project/MS/api/v1", "type": "string" },
+    { "key": "token", "value": "", "type": "string" },
+    { "key": "lang", "value": "en", "type": "string" },
+    { "key": "clientId", "value": "1", "type": "string" },
+    { "key": "bookingId", "value": "1", "type": "string" },
+    { "key": "categoryId", "value": "1", "type": "string" },
+    { "key": "itemTypeId", "value": "1", "type": "string" },
+    { "key": "inventoryItemId", "value": "1", "type": "string" },
+    { "key": "expenseTypeId", "value": "1", "type": "string" },
+    { "key": "expenseId", "value": "1", "type": "string" },
+    { "key": "paymentId", "value": "1", "type": "string" },
+    { "key": "userId", "value": "1", "type": "string" },
+    { "key": "calendarId", "value": "1", "type": "string" },
+    { "key": "confirmToken", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login succeeded', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.access_token) {",
+                  "    pm.collectionVariables.set('token', json.data.access_token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login" }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": { "method": "POST", "header": [], "url": { "raw": "{{baseUrl}}/auth/logout" } }
+        },
+        {
+          "name": "Me",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/auth/me" } }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "Stats",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/dashboard/stats" } }
+        },
+        {
+          "name": "Recent Activity",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/dashboard/recent_activity" } }
+        }
+      ]
+    },
+    {
+      "name": "Bookings",
+      "item": [
+        {
+          "name": "List",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/bookings" } }
+        },
+        {
+          "name": "Detail",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/bookings/{{bookingId}}" } }
+        },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_id\": {{clientId}},\n  \"date_from\": \"01/12/2026\",\n  \"date_to\": \"03/12/2026\",\n  \"quoted_amount\": 500\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/bookings" }
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PUT",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_id\": {{clientId}},\n  \"date_from\": \"01/12/2026\",\n  \"date_to\": \"04/12/2026\",\n  \"quoted_amount\": 600\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/bookings/{{bookingId}}" }
+          }
+        },
+        {
+          "name": "Cancel",
+          "request": { "method": "POST", "header": [], "url": { "raw": "{{baseUrl}}/bookings/{{bookingId}}/cancel" } }
+        },
+        {
+          "name": "Set Status",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"confirmed\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/bookings/{{bookingId}}/status" }
+          }
+        },
+        {
+          "name": "Regenerate Token",
+          "request": { "method": "POST", "header": [], "url": { "raw": "{{baseUrl}}/bookings/{{bookingId}}/regenerate_token" } }
+        },
+        {
+          "name": "Invoice",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/bookings/{{bookingId}}/invoice" } }
+        }
+      ]
+    },
+    {
+      "name": "Calendar",
+      "item": [
+        {
+          "name": "List",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/calendar" } }
+        },
+        {
+          "name": "Download",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/calendar/download/{{calendarId}}" } }
+        }
+      ]
+    },
+    {
+      "name": "Clients",
+      "item": [
+        {
+          "name": "List",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/clients" } }
+        },
+        {
+          "name": "Detail",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/clients/{{clientId}}" } }
+        },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Client\",\n  \"phone\": \"0500000000\",\n  \"email\": \"client@example.com\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/clients" }
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PUT",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Client Updated\",\n  \"phone\": \"0500000000\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/clients/{{clientId}}" }
+          }
+        },
+        {
+          "name": "Delete",
+          "request": { "method": "DELETE", "header": [], "url": { "raw": "{{baseUrl}}/clients/{{clientId}}" } }
+        },
+        {
+          "name": "Statement",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/clients/{{clientId}}/statement" } }
+        }
+      ]
+    },
+    {
+      "name": "Inventory",
+      "item": [
+        {
+          "name": "Categories List",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/categories" } }
+        },
+        {
+          "name": "Categories Create",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Sound Systems\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/categories" }
+          }
+        },
+        {
+          "name": "Categories Update",
+          "request": {
+            "method": "PUT",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Sound Systems\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/categories/{{categoryId}}" }
+          }
+        },
+        {
+          "name": "Categories Delete",
+          "request": { "method": "DELETE", "header": [], "url": { "raw": "{{baseUrl}}/categories/{{categoryId}}" } }
+        },
+        {
+          "name": "Item Types List",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/item-types" } }
+        },
+        {
+          "name": "Item Types Create",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Speaker 12 inch\",\n  \"category_id\": {{categoryId}},\n  \"quantity\": 10\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/item-types" }
+          }
+        },
+        {
+          "name": "Item Types Update",
+          "request": {
+            "method": "PUT",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Speaker 12 inch\",\n  \"category_id\": {{categoryId}},\n  \"quantity\": 12\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/item-types/{{itemTypeId}}" }
+          }
+        },
+        {
+          "name": "Item Types Delete",
+          "request": { "method": "DELETE", "header": [], "url": { "raw": "{{baseUrl}}/item-types/{{itemTypeId}}" } }
+        },
+        {
+          "name": "Item Type Availability",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/item-types/{{itemTypeId}}/availability" } }
+        },
+        {
+          "name": "Item Types Availability (Bulk)",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/availability/item-types" } }
+        },
+        {
+          "name": "Inventory Items List",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/inventory-items" } }
+        },
+        {
+          "name": "Inventory Items Create",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"item_type_id\": {{itemTypeId}},\n  \"serial_number\": \"SN-0001\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/inventory-items" }
+          }
+        },
+        {
+          "name": "Inventory Items Update",
+          "request": {
+            "method": "PUT",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"item_type_id\": {{itemTypeId}},\n  \"serial_number\": \"SN-0001\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/inventory-items/{{inventoryItemId}}" }
+          }
+        },
+        {
+          "name": "Inventory Items Delete",
+          "request": { "method": "DELETE", "header": [], "url": { "raw": "{{baseUrl}}/inventory-items/{{inventoryItemId}}" } }
+        }
+      ]
+    },
+    {
+      "name": "Expenses",
+      "item": [
+        {
+          "name": "Expense Types List",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/expense-types" } }
+        },
+        {
+          "name": "Expense Types Create",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Transport\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/expense-types" }
+          }
+        },
+        {
+          "name": "Expense Types Update",
+          "request": {
+            "method": "PUT",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Transport\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/expense-types/{{expenseTypeId}}" }
+          }
+        },
+        {
+          "name": "Expense Types Delete",
+          "request": { "method": "DELETE", "header": [], "url": { "raw": "{{baseUrl}}/expense-types/{{expenseTypeId}}" } }
+        },
+        {
+          "name": "Expenses List",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/expenses" } }
+        },
+        {
+          "name": "Expenses Create",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"type_id\": {{expenseTypeId}},\n  \"date\": \"01/12/2026\",\n  \"amount\": 150\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/expenses" }
+          }
+        },
+        {
+          "name": "Expenses Update",
+          "request": {
+            "method": "PUT",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"type_id\": {{expenseTypeId}},\n  \"date\": \"01/12/2026\",\n  \"amount\": 175\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/expenses/{{expenseId}}" }
+          }
+        },
+        {
+          "name": "Expenses Delete",
+          "request": { "method": "DELETE", "header": [], "url": { "raw": "{{baseUrl}}/expenses/{{expenseId}}" } }
+        }
+      ]
+    },
+    {
+      "name": "Payments",
+      "item": [
+        {
+          "name": "List",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/payments" } }
+        },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"booking_id\": {{bookingId}},\n  \"payment_date\": \"01/12/2026\",\n  \"amount\": 200\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/payments" }
+          }
+        },
+        {
+          "name": "Delete",
+          "request": { "method": "DELETE", "header": [], "url": { "raw": "{{baseUrl}}/payments/{{paymentId}}" } }
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "item": [
+        {
+          "name": "Bookings",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/reports/bookings" } }
+        },
+        {
+          "name": "Bookings CSV",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/reports/bookings/export/csv" } }
+        },
+        {
+          "name": "Financial Summary",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/reports/financial-summary" } }
+        },
+        {
+          "name": "Expenses",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/reports/expenses" } }
+        },
+        {
+          "name": "Expenses CSV",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/reports/expenses/export/csv" } }
+        },
+        {
+          "name": "Inventory",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/reports/inventory" } }
+        },
+        {
+          "name": "Client Statement",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/reports/client-statement/{{clientId}}" } }
+        }
+      ]
+    },
+    {
+      "name": "Users & Roles",
+      "item": [
+        {
+          "name": "Users List",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/users" } }
+        },
+        {
+          "name": "User Detail",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/users/{{userId}}" } }
+        },
+        {
+          "name": "Create User",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"New User\",\n  \"username\": \"newuser\",\n  \"email\": \"newuser@example.com\",\n  \"password\": \"password123\",\n  \"role_id\": 2\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/users" }
+          }
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PUT",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"New User Updated\",\n  \"email\": \"newuser@example.com\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/users/{{userId}}" }
+          }
+        },
+        {
+          "name": "Deactivate User",
+          "request": { "method": "POST", "header": [], "url": { "raw": "{{baseUrl}}/users/{{userId}}/deactivate" } }
+        },
+        {
+          "name": "Roles",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/roles" } }
+        },
+        {
+          "name": "Permissions",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/permissions" } }
+        },
+        {
+          "name": "User Permissions",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/users/{{userId}}/permissions" } }
+        }
+      ]
+    },
+    {
+      "name": "Settings",
+      "item": [
+        {
+          "name": "Get",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/settings" } }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PUT",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"company_name\": \"DJ & RAK\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/settings" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profile",
+      "item": [
+        {
+          "name": "Get",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/profile" } }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PUT",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Rajai Awwad\",\n  \"email\": \"me@example.com\",\n  \"phone\": \"0500000000\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/profile" }
+          }
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"old_password\": \"oldpass123\",\n  \"new_password\": \"newpass123\",\n  \"confirm_password\": \"newpass123\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/profile/password" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Public",
+      "item": [
+        {
+          "name": "Confirm (GET)",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/public/confirm/{{confirmToken}}" } }
+        },
+        {
+          "name": "Confirm (POST)",
+          "request": { "method": "POST", "header": [], "url": { "raw": "{{baseUrl}}/public/confirm/{{confirmToken}}" } }
+        }
+      ]
+    },
+    {
+      "name": "Misc",
+      "item": [
+        {
+          "name": "Search",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/search?q=test" } }
+        },
+        {
+          "name": "Audit Logs",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/audit-logs" } }
+        },
+        {
+          "name": "i18n Dictionary",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/i18n/{{lang}}" } }
+        },
+        {
+          "name": "i18n Set",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"lang\": \"ar\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/i18n/set" }
+          }
+        }
+      ]
+    }
+  ]
+}
