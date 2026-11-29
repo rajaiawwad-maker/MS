@@ -33,6 +33,14 @@ if ($requestUri === '' || $requestUri === '/') {
         }
         if (strpos($requestUri, $scriptName) === 0) {
             $requestUri = substr($requestUri, strlen($scriptName));
+        } else {
+            $basePath = rtrim(str_replace('\\', '/', dirname($scriptName)), '/');
+            if ($basePath !== '' && strpos($requestUri, $basePath) === 0) {
+                $after = substr($requestUri, strlen($basePath));
+                if ($after === '' || $after[0] === '/') {
+                    $requestUri = $after;
+                }
+            }
         }
     }
 }
