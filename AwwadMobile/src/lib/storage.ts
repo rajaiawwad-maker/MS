@@ -8,7 +8,7 @@ const KEYS = {
   lang: 'am.lang',
 } as const;
 
-export const DEFAULT_BASE_URL = 'http://192.168.1.100/project/MS/api/v1';
+export const DEFAULT_BASE_URL = 'https://awwadevents.com/api/v1';
 
 export type StoredLang = 'en' | 'ar';
 

@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import React, { useCallback, useState } from 'react';
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { api, firstErrorMessage } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/formatters';
@@ -45,9 +45,11 @@ export default function BookingDetailScreen() {
     }
   }, [id]);
 
-  useEffect(() => {
-    void load().finally(() => setLoading(false));
-  }, [load]);
+  useFocusEffect(
+    useCallback(() => {
+      void load().finally(() => setLoading(false));
+    }, [load]),
+  );
 
   const changeStatus = async (to: BookingStatus) => {
     if (!booking || booking.status === to) {
@@ -89,11 +91,44 @@ export default function BookingDetailScreen() {
     setBusy(true);
     try {
       const result = await api.post<{ confirmation_url: string }>(`/bookings/${id}/regenerate_token`);
-      Alert.alert('Confirmation link', result.confirmation_url);
+      Alert.alert(t('confirmationLink'), result.confirmation_url);
     } catch (err) {
       Alert.alert(t('error'), firstErrorMessage(err));
     } finally {
       setBusy(false);
+    }
+  };
+
+  const shareOnWhatsApp = async () => {
+    if (!booking) {
+      return;
+    }
+    const digits = (booking.client_phone ?? '').replace(/[^\d]/g, '');
+    const itemsText = booking.items
+      .map(item => `• ${item.item_type_name ?? `#${item.item_type_id}`} ×${item.quantity}`)
+      .join('\n');
+    const lines = [
+      `*${t('bookingNumber')}* ${booking.booking_number}`,
+      `${t('dateFrom')}: ${formatDate(booking.date_from)}`,
+      `${t('dateTo')}: ${formatDate(booking.date_to)}`,
+      booking.location ? `${t('location')}: ${booking.location}` : null,
+      `${t('quotedAmount')}: ${formatMoney(booking.totals.quoted_amount)}`,
+      itemsText ? `\n${itemsText}` : null,
+    ].filter((line): line is string => Boolean(line));
+    const message = encodeURIComponent(lines.join('\n'));
+    const appUrl = digits
+      ? `whatsapp://send?phone=${digits}&text=${message}`
+      : `whatsapp://send?text=${message}`;
+    const webUrl = digits ? `https://wa.me/${digits}?text=${message}` : `https://wa.me/?text=${message}`;
+    try {
+      const supported = await Linking.canOpenURL(appUrl);
+      await Linking.openURL(supported ? appUrl : webUrl);
+    } catch {
+      try {
+        await Linking.openURL(webUrl);
+      } catch {
+        Alert.alert(t('error'), 'Could not open WhatsApp');
+      }
     }
   };
 
@@ -129,7 +164,7 @@ export default function BookingDetailScreen() {
           <KeyValue label={t('phone')} value={booking.client_phone ?? '-'} />
           <KeyValue label={t('dateFrom')} value={formatDate(booking.date_from)} />
           <KeyValue label={t('dateTo')} value={formatDate(booking.date_to)} />
-          {booking.location ? <KeyValue label="Location" value={booking.location} /> : null}
+          {booking.location ? <KeyValue label={t('location')} value={booking.location} /> : null}
         </Card>
 
         <Card>
@@ -201,9 +236,21 @@ export default function BookingDetailScreen() {
         ) : null}
 
         <View style={styles.actions}>
+          <Button
+            title={t('shareWhatsapp')}
+            variant="whatsapp"
+            onPress={() => void shareOnWhatsApp()}
+          />
+          {canEdit && booking.status !== 'Canceled' ? (
+            <Button
+              title={t('editBooking')}
+              variant="primary"
+              onPress={() => navigation.navigate('BookingEdit', { id })}
+            />
+          ) : null}
           {canEdit ? (
             <Button
-              title={t('bookingNumber') + ' link'}
+              title={t('confirmationLink')}
               variant="outline"
               onPress={() => void regenerateToken()}
               loading={busy}

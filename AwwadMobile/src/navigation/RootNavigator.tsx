@@ -15,6 +15,7 @@ import DashboardScreen from '../screens/DashboardScreen';
 import BookingsScreen from '../screens/BookingsScreen';
 import BookingDetailScreen from '../screens/BookingDetailScreen';
 import BookingCreateScreen from '../screens/BookingCreateScreen';
+import BookingEditScreen from '../screens/BookingEditScreen';
 import ClientsScreen from '../screens/ClientsScreen';
 import ClientDetailScreen from '../screens/ClientDetailScreen';
 import ClientFormScreen from '../screens/ClientFormScreen';
@@ -30,7 +31,14 @@ function MainTabs() {
       screenOptions={{
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: { backgroundColor: colors.card },
+        tabBarStyle: {
+          backgroundColor: colors.card,
+          borderTopColor: colors.border,
+          height: 62,
+          paddingTop: 6,
+          paddingBottom: 8,
+        },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
       }}
     >
       <Tabs.Screen name="Dashboard" component={DashboardScreen} options={{ title: t('dashboard') }} />
@@ -73,7 +81,16 @@ export default function RootNavigator() {
 
   return (
     <NavigationContainer>
-      <Stack.Navigator screenOptions={{ headerTitleAlign: 'center' }}>
+      <Stack.Navigator
+        screenOptions={{
+          headerTitleAlign: 'center',
+          headerStyle: { backgroundColor: colors.card },
+          headerTintColor: colors.text,
+          headerTitleStyle: { fontWeight: '700' },
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: colors.bg },
+        }}
+      >
         {token ? (
           <>
             <Stack.Screen name="Tabs" component={MainTabs} options={{ headerShown: false }} />
@@ -86,6 +103,11 @@ export default function RootNavigator() {
               name="BookingCreate"
               component={BookingCreateScreen}
               options={{ title: t('newBooking') }}
+            />
+            <Stack.Screen
+              name="BookingEdit"
+              component={BookingEditScreen}
+              options={{ title: t('editBooking') }}
             />
             <Stack.Screen
               name="ClientDetail"

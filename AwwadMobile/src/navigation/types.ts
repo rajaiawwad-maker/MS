@@ -4,6 +4,7 @@ export type RootStackParamList = {
   Tabs: undefined;
   BookingDetail: { id: number };
   BookingCreate: undefined;
+  BookingEdit: { id: number };
   ClientDetail: { id: number };
   ClientForm: { id?: number };
 };

@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
   },
   error: {
     color: colors.danger,
-    backgroundColor: '#fdecea',
+    backgroundColor: colors.dangerSoft,
     borderRadius: radius.sm,
     padding: spacing.md,
     marginBottom: spacing.md,

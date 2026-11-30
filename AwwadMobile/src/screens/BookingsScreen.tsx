@@ -15,7 +15,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { api, firstErrorMessage } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/formatters';
 import { useT } from '../lib/i18n';
-import { bookingStatusColor, colors, radius, spacing } from '../theme';
+import { bookingStatusColor, colors, radius, shadow, spacing } from '../theme';
 import type { Booking, BookingStatus } from '../types';
 import { Badge, EmptyState } from '../components/ui';
 import type { RootStackParamList } from '../navigation/types';
@@ -108,7 +108,10 @@ export default function BookingsScreen() {
   }, [loadingMore, hasMore, loading, refreshing, fetchPage, page, query, status]);
 
   const renderItem = ({ item }: { item: Booking }) => (
-    <Pressable style={styles.row} onPress={() => navigation.navigate('BookingDetail', { id: item.id })}>
+    <Pressable
+      style={[styles.row, { borderLeftColor: bookingStatusColor(item.status) }]}
+      onPress={() => navigation.navigate('BookingDetail', { id: item.id })}
+    >
       <View style={styles.rowMain}>
         <Text style={styles.rowTitle}>{item.booking_number}</Text>
         <Text style={styles.rowSub}>{item.client_name}</Text>
@@ -209,15 +212,15 @@ const styles = StyleSheet.create({
     flex: 1,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
     paddingHorizontal: spacing.md,
-    minHeight: 42,
+    minHeight: 46,
     color: colors.text,
     backgroundColor: colors.white,
   },
   searchButton: {
     backgroundColor: colors.primary,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
     paddingHorizontal: spacing.lg,
     justifyContent: 'center',
   },
@@ -267,11 +270,13 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     backgroundColor: colors.card,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
+    borderLeftWidth: 4,
     borderColor: colors.border,
-    padding: spacing.md,
-    marginBottom: spacing.sm,
+    padding: spacing.lg,
+    marginBottom: spacing.md,
+    ...shadow.card,
   },
   rowMain: {
     flex: 1,
@@ -304,17 +309,13 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: spacing.lg,
     bottom: spacing.lg,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 3 },
+    ...shadow.floating,
   },
   fabText: {
     color: colors.white,

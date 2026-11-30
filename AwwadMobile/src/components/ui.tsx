@@ -10,7 +10,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { colors, radius, spacing } from '../theme';
+import { colors, radius, shadow, spacing } from '../theme';
 
 export function Screen({
   children,
@@ -32,7 +32,7 @@ export function SectionTitle({ children }: { children: React.ReactNode }) {
   return <Text style={styles.sectionTitle}>{children}</Text>;
 }
 
-type ButtonVariant = 'primary' | 'outline' | 'danger' | 'success';
+type ButtonVariant = 'primary' | 'outline' | 'danger' | 'success' | 'whatsapp';
 
 export function Button({
   title,
@@ -57,7 +57,9 @@ export function Button({
         ? colors.danger
         : variant === 'success'
           ? colors.success
-          : 'transparent';
+          : variant === 'whatsapp'
+            ? colors.whatsapp
+            : 'transparent';
   const borderColor = variant === 'outline' ? colors.primary : bg;
   const textColor = variant === 'outline' ? colors.primary : colors.white;
 
@@ -128,8 +130,8 @@ export function TextField({
 
 export function Badge({ label, color }: { label: string; color: string }) {
   return (
-    <View style={[styles.badge, { backgroundColor: color }]}>
-      <Text style={styles.badgeText}>{label}</Text>
+    <View style={[styles.badge, { backgroundColor: `${color}1A`, borderColor: `${color}33` }]}>
+      <Text style={[styles.badgeText, { color }]}>{label}</Text>
     </View>
   );
 }
@@ -191,28 +193,24 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: colors.card,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     padding: spacing.lg,
     marginBottom: spacing.md,
     borderWidth: 1,
     borderColor: colors.border,
-    elevation: 1,
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
+    ...shadow.card,
   },
   sectionTitle: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
     textTransform: 'uppercase',
     color: colors.muted,
     marginBottom: spacing.sm,
-    letterSpacing: 0.5,
+    letterSpacing: 1,
   },
   button: {
-    minHeight: 46,
-    borderRadius: radius.sm,
+    minHeight: 50,
+    borderRadius: radius.md,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -257,13 +255,14 @@ const styles = StyleSheet.create({
   badge: {
     borderRadius: radius.pill,
     paddingHorizontal: spacing.md,
-    paddingVertical: 3,
+    paddingVertical: 4,
     alignSelf: 'flex-start',
+    borderWidth: 1,
   },
   badgeText: {
-    color: colors.white,
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
+    letterSpacing: 0.2,
   },
   kpi: {
     backgroundColor: colors.card,
@@ -274,6 +273,7 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     flex: 1,
     minWidth: 0,
+    ...shadow.card,
   },
   kpiValue: {
     fontSize: 22,
