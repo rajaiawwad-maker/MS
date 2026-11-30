@@ -41,6 +41,7 @@ export default function BookingCreateScreen() {
   const [dateTo, setDateTo] = useState(new Date());
   const [status, setStatus] = useState<BookingStatus>('Quotation');
   const [rows, setRows] = useState<ItemRow[]>([newRow()]);
+  const [djRakAmount, setDjRakAmount] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -67,6 +68,11 @@ export default function BookingCreateScreen() {
   const quotedTotal = useMemo(
     () => rows.reduce((sum, row) => sum + toNumber(row.quantity) * toNumber(row.rental_value), 0),
     [rows],
+  );
+
+  const grandTotal = useMemo(
+    () => quotedTotal + toNumber(djRakAmount),
+    [quotedTotal, djRakAmount],
   );
 
   const updateRow = (key: string, patch: Partial<ItemRow>) => {
@@ -106,7 +112,8 @@ export default function BookingCreateScreen() {
         client_id: clientId,
         date_from: toApiDate(dateFrom),
         date_to: toApiDate(dateTo),
-        quoted_amount: quotedTotal,
+        quoted_amount: grandTotal,
+        dj_rak_amount: toNumber(djRakAmount),
         status,
         items: apiItems,
       });
@@ -198,9 +205,16 @@ export default function BookingCreateScreen() {
         />
 
         <Card style={styles.totalCard}>
+          <TextField
+            label={t('djRakAmount')}
+            value={djRakAmount}
+            onChangeText={setDjRakAmount}
+            keyboardType="numeric"
+            placeholder="0.00"
+          />
           <View style={styles.lineTotalRow}>
             <Text style={styles.totalLabel}>{t('quotedAmount')}</Text>
-            <Text style={[styles.amount, styles.totalValue]}>{formatMoney(quotedTotal)}</Text>
+            <Text style={[styles.amount, styles.totalValue]}>{formatMoney(grandTotal)}</Text>
           </View>
         </Card>
 
