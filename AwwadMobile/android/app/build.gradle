@@ -74,6 +74,16 @@ def enableProguardInReleaseBuilds = false
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
+// Auto-incrementing app version so each build installs as an update (patch)
+// over the previously installed app. Bump VERSION_CODE in version.properties.
+def versionPropsFile = file('version.properties')
+def versionProps = new Properties()
+if (versionPropsFile.canRead()) {
+    versionProps.load(new FileInputStream(versionPropsFile))
+}
+def appVersionCode = versionProps['VERSION_CODE'] ? versionProps['VERSION_CODE'].toInteger() : 1
+def appVersionName = "1.0.${appVersionCode}"
+
 android {
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
@@ -84,8 +94,8 @@ android {
         applicationId "com.awwadmobile"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode appVersionCode
+        versionName appVersionName
     }
     signingConfigs {
         debug {
