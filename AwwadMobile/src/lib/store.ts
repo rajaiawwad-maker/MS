@@ -9,9 +9,11 @@ interface AppState {
   token: string | null;
   user: User | null;
   lang: StoredLang;
+  whatsappCountryCode: string;
   hydrate: () => Promise<void>;
   setBaseUrl: (url: string) => Promise<void>;
   setLang: (lang: StoredLang) => Promise<void>;
+  setWhatsappCountryCode: (code: string) => void;
   login: (token: string, user: User) => Promise<void>;
   setUser: (user: User) => void;
   logout: () => Promise<void>;
@@ -23,6 +25,7 @@ export const useStore = create<AppState>(set => ({
   token: null,
   user: null,
   lang: 'en',
+  whatsappCountryCode: '966',
   hydrate: async () => {
     const [baseUrl, token, user, lang] = await Promise.all([
       storage.getBaseUrl(),
@@ -40,6 +43,12 @@ export const useStore = create<AppState>(set => ({
   setLang: async (lang: StoredLang) => {
     await storage.setLang(lang);
     set({ lang });
+  },
+  setWhatsappCountryCode: (code: string) => {
+    const clean = (code ?? '').replace(/[^0-9]/g, '');
+    if (clean.length > 0) {
+      set({ whatsappCountryCode: clean });
+    }
   },
   login: async (token: string, user: User) => {
     await Promise.all([storage.setToken(token), storage.setStoredUser(user)]);

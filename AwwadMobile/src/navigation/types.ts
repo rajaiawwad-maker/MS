@@ -1,3 +1,5 @@
+import type { Category, ItemType } from '../types';
+
 export type RootStackParamList = {
   Login: undefined;
   Settings: undefined;
@@ -7,6 +9,8 @@ export type RootStackParamList = {
   BookingEdit: { id: number };
   ClientDetail: { id: number };
   ClientForm: { id?: number };
+  CategoryForm: { category?: Category };
+  ItemTypeForm: { itemType?: ItemType };
 };
 
 export type TabParamList = {

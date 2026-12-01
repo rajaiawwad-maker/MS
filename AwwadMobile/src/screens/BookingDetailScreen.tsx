@@ -1,15 +1,25 @@
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Linking,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { api, firstErrorMessage } from '../lib/api';
-import { formatDate, formatMoney } from '../lib/formatters';
+import { formatDate, formatMoney, sanitizePhone, toApiDate, toNumber } from '../lib/formatters';
 import { useT } from '../lib/i18n';
-import { hasPermission } from '../lib/store';
-import { bookingStatusColor, colors, spacing } from '../theme';
+import { hasPermission, useStore } from '../lib/store';
+import { bookingStatusColor, colors, radius, spacing } from '../theme';
 import type { BookingDetail, BookingStatus } from '../types';
-import { Badge, Button, Card, KeyValue, Screen, SectionTitle } from '../components/ui';
-import { SelectField } from '../components/fields';
+import { Badge, Button, Card, KeyValue, Screen, SectionTitle, TextField } from '../components/ui';
+import { DateField, SelectField } from '../components/fields';
 import type { RootStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
@@ -24,6 +34,8 @@ const EDITABLE_STATUSES: BookingStatus[] = [
   'Closed',
 ];
 
+const PAYMENT_METHODS = ['Cash', 'Transfer', 'CliQ', 'Bank Transfer', 'Other'];
+
 export default function BookingDetailScreen() {
   const t = useT();
   const navigation = useNavigation<Nav>();
@@ -34,6 +46,15 @@ export default function BookingDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const countryCode = useStore(state => state.whatsappCountryCode);
+
+  const [paymentOpen, setPaymentOpen] = useState(false);
+  const [paymentDate, setPaymentDate] = useState(new Date());
+  const [paymentAmount, setPaymentAmount] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('Cash');
+  const [paymentReference, setPaymentReference] = useState('');
+  const [paymentNotes, setPaymentNotes] = useState('');
+  const [savingPayment, setSavingPayment] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
@@ -103,7 +124,7 @@ export default function BookingDetailScreen() {
     if (!booking) {
       return;
     }
-    const digits = (booking.client_phone ?? '').replace(/[^\d]/g, '');
+    const digits = sanitizePhone(booking.client_phone, countryCode);
     const itemsText = booking.items
       .map(item => `• ${item.item_type_name ?? `#${item.item_type_id}`} ×${item.quantity}`)
       .join('\n');
@@ -132,6 +153,43 @@ export default function BookingDetailScreen() {
     }
   };
 
+  const openPaymentModal = () => {
+    if (!booking) {
+      return;
+    }
+    setPaymentDate(new Date());
+    setPaymentAmount(booking.totals.pending > 0 ? booking.totals.pending.toFixed(2) : '');
+    setPaymentMethod('Cash');
+    setPaymentReference('');
+    setPaymentNotes('');
+    setPaymentOpen(true);
+  };
+
+  const submitPayment = async () => {
+    const amount = toNumber(paymentAmount);
+    if (amount <= 0) {
+      Alert.alert(t('error'), t('amountGtZero'));
+      return;
+    }
+    setSavingPayment(true);
+    try {
+      await api.post('/payments', {
+        booking_id: id,
+        payment_date: toApiDate(paymentDate),
+        amount,
+        payment_method: paymentMethod,
+        reference: paymentReference.trim(),
+        notes: paymentNotes.trim(),
+      });
+      setPaymentOpen(false);
+      await load();
+    } catch (err) {
+      Alert.alert(t('error'), firstErrorMessage(err));
+    } finally {
+      setSavingPayment(false);
+    }
+  };
+
   if (loading) {
     return (
       <View style={styles.centered}>
@@ -151,6 +209,7 @@ export default function BookingDetailScreen() {
 
   const canEdit = hasPermission('edit_bookings');
   const canCancel = hasPermission('cancel_bookings');
+  const canRecordPayments = hasPermission('record_payments');
 
   return (
     <Screen padded={false}>
@@ -241,6 +300,13 @@ export default function BookingDetailScreen() {
             variant="whatsapp"
             onPress={() => void shareOnWhatsApp()}
           />
+          {canRecordPayments && booking.status !== 'Canceled' ? (
+            <Button
+              title={t('recordPayment')}
+              variant="success"
+              onPress={openPaymentModal}
+            />
+          ) : null}
           {canEdit && booking.status !== 'Canceled' ? (
             <Button
               title={t('editBooking')}
@@ -265,6 +331,68 @@ export default function BookingDetailScreen() {
           <Text style={styles.backText}>← {t('bookings')}</Text>
         </Pressable>
       </ScrollView>
+
+      <Modal
+        visible={paymentOpen}
+        animationType="slide"
+        onRequestClose={() => setPaymentOpen(false)}
+      >
+        <View style={styles.modalScreen}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>{t('recordPayment')}</Text>
+            <Pressable onPress={() => setPaymentOpen(false)}>
+              <Text style={styles.modalClose}>{t('cancel')}</Text>
+            </Pressable>
+          </View>
+          <ScrollView contentContainerStyle={styles.modalContent} keyboardShouldPersistTaps="handled">
+            <Card>
+              <KeyValue label={t('quotedAmount')} value={formatMoney(booking.totals.quoted_amount)} />
+              <KeyValue label={t('collected')} value={formatMoney(booking.totals.collected)} />
+              <KeyValue
+                label={t('pending')}
+                value={formatMoney(booking.totals.pending)}
+                valueStyle={{ color: colors.danger }}
+              />
+            </Card>
+            <Card>
+              <TextField
+                label={t('amount')}
+                value={paymentAmount}
+                onChangeText={setPaymentAmount}
+                keyboardType="numeric"
+                placeholder="0.00"
+              />
+              <DateField label={t('paymentDate')} value={paymentDate} onChange={setPaymentDate} />
+              <SelectField
+                label={t('paymentMethod')}
+                value={paymentMethod}
+                options={PAYMENT_METHODS.map(method => ({ label: method, value: method }))}
+                onChange={setPaymentMethod}
+              />
+              <TextField
+                label={t('reference')}
+                value={paymentReference}
+                onChangeText={setPaymentReference}
+                autoCapitalize="characters"
+              />
+              <TextField
+                label={t('notes')}
+                value={paymentNotes}
+                onChangeText={setPaymentNotes}
+                multiline
+                autoCapitalize="sentences"
+              />
+            </Card>
+            <Button title={t('savePayment')} onPress={() => void submitPayment()} loading={savingPayment} />
+            <Button
+              title={t('cancel')}
+              variant="outline"
+              onPress={() => setPaymentOpen(false)}
+              style={styles.modalCancel}
+            />
+          </ScrollView>
+        </View>
+      </Modal>
     </Screen>
   );
 }
@@ -336,5 +464,34 @@ const styles = StyleSheet.create({
   retry: {
     marginTop: spacing.lg,
     minWidth: 160,
+  },
+  modalScreen: {
+    flex: 1,
+    backgroundColor: colors.bg,
+    paddingTop: spacing.xl,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+    marginBottom: spacing.md,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  modalClose: {
+    fontSize: 15,
+    color: colors.primary,
+    fontWeight: '600',
+  },
+  modalContent: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.xl * 2,
+  },
+  modalCancel: {
+    marginTop: spacing.md,
   },
 });

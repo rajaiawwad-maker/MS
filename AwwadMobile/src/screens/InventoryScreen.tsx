@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -8,17 +8,23 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { api, firstErrorMessage } from '../lib/api';
 import { formatMoney } from '../lib/formatters';
 import { useT } from '../lib/i18n';
+import { hasPermission } from '../lib/store';
 import { colors, itemStatusColor, radius, spacing } from '../theme';
 import type { Category, InventoryItem, ItemType } from '../types';
 import { Badge, EmptyState } from '../components/ui';
+import type { RootStackParamList } from '../navigation/types';
 
 type Tab = 'categories' | 'itemTypes' | 'items';
+type Nav = NativeStackNavigationProp<RootStackParamList>;
 
 export default function InventoryScreen() {
   const t = useT();
+  const navigation = useNavigation<Nav>();
   const [tab, setTab] = useState<Tab>('itemTypes');
   const [categories, setCategories] = useState<Category[]>([]);
   const [itemTypes, setItemTypes] = useState<ItemType[]>([]);
@@ -43,9 +49,19 @@ export default function InventoryScreen() {
     }
   }, []);
 
-  useEffect(() => {
-    void load().finally(() => setLoading(false));
-  }, [load]);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      void load().finally(() => {
+        if (active) {
+          setLoading(false);
+        }
+      });
+      return () => {
+        active = false;
+      };
+    }, [load]),
+  );
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -61,6 +77,17 @@ export default function InventoryScreen() {
 
   const emptyMessage =
     error ?? (tab === 'categories' ? t('noData') : tab === 'itemTypes' ? t('noItems') : t('noItems'));
+
+  const canManageSetup = hasPermission('manage_setup');
+  const canCreate = canManageSetup && (tab === 'categories' || tab === 'itemTypes');
+
+  const openCreate = () => {
+    if (tab === 'categories') {
+      navigation.navigate('CategoryForm', {});
+    } else if (tab === 'itemTypes') {
+      navigation.navigate('ItemTypeForm', {});
+    }
+  };
 
   return (
     <View style={styles.screen}>
@@ -87,12 +114,17 @@ export default function InventoryScreen() {
           contentContainerStyle={styles.list}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           renderItem={({ item }) => (
-            <View style={styles.row}>
+            <Pressable
+              style={styles.row}
+              disabled={!canManageSetup}
+              onPress={() => navigation.navigate('CategoryForm', { category: item })}
+            >
               <View style={styles.rowMain}>
                 <Text style={styles.rowTitle}>{item.name}</Text>
                 {item.description ? <Text style={styles.rowSub}>{item.description}</Text> : null}
               </View>
-            </View>
+              {canManageSetup ? <Text style={styles.chevron}>›</Text> : null}
+            </Pressable>
           )}
           ListEmptyComponent={
             <EmptyState message={emptyMessage} onRetry={() => void onRefresh()} retryLabel={t('retry')} />
@@ -105,7 +137,11 @@ export default function InventoryScreen() {
           contentContainerStyle={styles.list}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           renderItem={({ item }) => (
-            <View style={styles.row}>
+            <Pressable
+              style={styles.row}
+              disabled={!canManageSetup}
+              onPress={() => navigation.navigate('ItemTypeForm', { itemType: item })}
+            >
               <View style={styles.rowMain}>
                 <Text style={styles.rowTitle}>{item.name}</Text>
                 <Text style={styles.rowSub}>{item.category_name ?? '-'}</Text>
@@ -114,7 +150,8 @@ export default function InventoryScreen() {
                 <Badge label={`${item.quantity} ${t('totalUnits')}`} color={colors.info} />
                 <Text style={styles.amount}>{formatMoney(item.daily_rate)}</Text>
               </View>
-            </View>
+              {canManageSetup ? <Text style={styles.chevron}>›</Text> : null}
+            </Pressable>
           )}
           ListEmptyComponent={
             <EmptyState message={emptyMessage} onRetry={() => void onRefresh()} retryLabel={t('retry')} />
@@ -141,6 +178,12 @@ export default function InventoryScreen() {
           }
         />
       )}
+
+      {canCreate ? (
+        <Pressable style={styles.fab} onPress={openCreate}>
+          <Text style={styles.fabText}>+</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -181,9 +224,11 @@ const styles = StyleSheet.create({
   },
   list: {
     padding: spacing.md,
+    paddingBottom: 96,
   },
   row: {
     flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: colors.card,
     borderRadius: radius.md,
     borderWidth: 1,
@@ -208,9 +253,37 @@ const styles = StyleSheet.create({
     color: colors.muted,
     marginTop: 2,
   },
+  chevron: {
+    fontSize: 22,
+    color: colors.muted,
+    marginLeft: spacing.sm,
+    fontWeight: '300',
+  },
   amount: {
     fontSize: 14,
     fontWeight: '700',
     color: colors.text,
+  },
+  fab: {
+    position: 'absolute',
+    right: spacing.lg,
+    bottom: spacing.lg,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+  },
+  fabText: {
+    color: colors.white,
+    fontSize: 28,
+    lineHeight: 30,
+    fontWeight: '300',
   },
 });

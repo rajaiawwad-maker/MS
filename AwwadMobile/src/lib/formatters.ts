@@ -29,6 +29,20 @@ export function formatDate(value: string | null | undefined): string {
   return `${parts[2]}/${parts[1]}/${parts[0]}`;
 }
 
+export function sanitizePhone(phone: string | null | undefined, countryCode = '966'): string {
+  let digits = (phone ?? '').replace(/[^0-9]/g, '');
+  if (digits.startsWith('00')) {
+    digits = digits.slice(2);
+  }
+  if (digits.length <= 10 && digits.startsWith('0')) {
+    digits = countryCode + digits.slice(1);
+  }
+  if (digits.length > 0 && digits.length <= 9) {
+    digits = countryCode + digits;
+  }
+  return digits;
+}
+
 export function toApiDate(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }

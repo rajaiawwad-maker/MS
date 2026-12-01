@@ -21,6 +21,8 @@ import ClientsScreen from '../screens/ClientsScreen';
 import ClientDetailScreen from '../screens/ClientDetailScreen';
 import ClientFormScreen from '../screens/ClientFormScreen';
 import InventoryScreen from '../screens/InventoryScreen';
+import CategoryFormScreen from '../screens/CategoryFormScreen';
+import ItemTypeFormScreen from '../screens/ItemTypeFormScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tabs = createBottomTabNavigator<TabParamList>();
@@ -139,6 +141,16 @@ export default function RootNavigator() {
       .catch(() => {
         // 401 is handled by the api interceptor (auto logout)
       });
+    api
+      .get<Record<string, string>>('/settings')
+      .then(settings => {
+        if (settings && settings.whatsapp_country_code) {
+          useStore.getState().setWhatsappCountryCode(settings.whatsapp_country_code);
+        }
+      })
+      .catch(() => {
+        // Non-admins may lack manage_settings; keep the default country code.
+      });
   }, [hydrated, token]);
 
   if (!hydrated) {
@@ -188,6 +200,16 @@ export default function RootNavigator() {
               name="ClientForm"
               component={ClientFormScreen}
               options={{ title: t('clients') }}
+            />
+            <Stack.Screen
+              name="CategoryForm"
+              component={CategoryFormScreen}
+              options={{ title: t('categories') }}
+            />
+            <Stack.Screen
+              name="ItemTypeForm"
+              component={ItemTypeFormScreen}
+              options={{ title: t('itemTypes') }}
             />
             <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: t('settings') }} />
           </>
