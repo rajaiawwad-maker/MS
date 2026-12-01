@@ -97,6 +97,8 @@ const dict: Record<string, Entry> = {
   saveClient: { en: 'Save client', ar: 'حفظ العميل' },
   noData: { en: 'No data available', ar: 'لا توجد بيانات' },
   noClients: { en: 'No clients found', ar: 'لا يوجد عملاء' },
+  searchClient: { en: 'Search by name or phone', ar: 'ابحث بالاسم أو الهاتف' },
+  noResults: { en: 'No matching clients', ar: 'لا توجد نتائج مطابقة' },
   noBookings: { en: 'No bookings found', ar: 'لا توجد حجوزات' },
   noItems: { en: 'No items found', ar: 'لا توجد أصناف' },
   error: { en: 'Error', ar: 'خطأ' },

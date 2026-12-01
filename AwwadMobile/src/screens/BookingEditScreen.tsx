@@ -8,7 +8,7 @@ import { useT } from '../lib/i18n';
 import { colors, radius, spacing } from '../theme';
 import type { BookingDetail, BookingStatus, Client, ItemType } from '../types';
 import { Button, Card, Screen, SectionTitle, TextField } from '../components/ui';
-import { DateField, SelectField } from '../components/fields';
+import { ClientSearchField, DateField, SelectField } from '../components/fields';
 import type { RootStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
@@ -163,11 +163,11 @@ export default function BookingEditScreen() {
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <SectionTitle>{t('editBooking')}</SectionTitle>
         <Card>
-          <SelectField
+          <ClientSearchField
             label={t('client')}
             value={clientId}
+            clients={clients}
             placeholder={t('selectClient')}
-            options={clients.map(c => ({ label: `${c.name} — ${c.phone}`, value: c.id }))}
             onChange={setClientId}
           />
           <DateField label={t('dateFrom')} value={dateFrom} onChange={setDateFrom} />
