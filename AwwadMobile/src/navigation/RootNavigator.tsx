@@ -3,10 +3,11 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import Ionicons from 'react-native-vector-icons/Ionicons';
 import { api } from '../lib/api';
 import { useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
-import { colors } from '../theme';
+import { colors, radius, shadow, spacing } from '../theme';
 import type { User } from '../types';
 import type { RootStackParamList, TabParamList } from './types';
 import LoginScreen from '../screens/LoginScreen';
@@ -24,28 +25,97 @@ import InventoryScreen from '../screens/InventoryScreen';
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tabs = createBottomTabNavigator<TabParamList>();
 
+function TabIcon({ name, focused }: { name: string; focused: boolean }) {
+  return (
+    <Ionicons
+      name={name}
+      size={24}
+      color={focused ? colors.white : colors.muted}
+    />
+  );
+}
+
 function MainTabs() {
   const t = useT();
   return (
     <Tabs.Navigator
       screenOptions={{
-        tabBarActiveTintColor: colors.primary,
+        tabBarActiveTintColor: colors.white,
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: {
           backgroundColor: colors.card,
-          borderTopColor: colors.border,
-          height: 62,
-          paddingTop: 6,
-          paddingBottom: 8,
+          borderTopWidth: 0,
+          height: 72,
+          paddingTop: 8,
+          paddingBottom: 12,
+          paddingHorizontal: spacing.sm,
+          ...shadow.tabBar,
         },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '700', marginTop: 2 },
+        tabBarShowLabel: true,
+        tabBarHideOnKeyboard: true,
       }}
     >
-      <Tabs.Screen name="Dashboard" component={DashboardScreen} options={{ title: t('dashboard') }} />
-      <Tabs.Screen name="Bookings" component={BookingsScreen} options={{ title: t('bookings') }} />
-      <Tabs.Screen name="Clients" component={ClientsScreen} options={{ title: t('clients') }} />
-      <Tabs.Screen name="Inventory" component={InventoryScreen} options={{ title: t('inventory') }} />
-      <Tabs.Screen name="Settings" component={SettingsScreen} options={{ title: t('settings') }} />
+      <Tabs.Screen
+        name="Dashboard"
+        component={DashboardScreen}
+        options={{
+          title: t('dashboard'),
+          tabBarIcon: ({ focused }) => (
+            <TabIcon name={focused ? 'grid' : 'grid-outline'} focused={focused} />
+          ),
+          tabBarActiveBackgroundColor: colors.primary,
+          tabBarItemStyle: { borderRadius: radius.md, marginHorizontal: 2 },
+        }}
+      />
+      <Tabs.Screen
+        name="Bookings"
+        component={BookingsScreen}
+        options={{
+          title: t('bookings'),
+          tabBarIcon: ({ focused }) => (
+            <TabIcon name={focused ? 'calendar' : 'calendar-outline'} focused={focused} />
+          ),
+          tabBarActiveBackgroundColor: colors.primary,
+          tabBarItemStyle: { borderRadius: radius.md, marginHorizontal: 2 },
+        }}
+      />
+      <Tabs.Screen
+        name="Clients"
+        component={ClientsScreen}
+        options={{
+          title: t('clients'),
+          tabBarIcon: ({ focused }) => (
+            <TabIcon name={focused ? 'people' : 'people-outline'} focused={focused} />
+          ),
+          tabBarActiveBackgroundColor: colors.primary,
+          tabBarItemStyle: { borderRadius: radius.md, marginHorizontal: 2 },
+        }}
+      />
+      <Tabs.Screen
+        name="Inventory"
+        component={InventoryScreen}
+        options={{
+          title: t('inventory'),
+          tabBarIcon: ({ focused }) => (
+            <TabIcon name={focused ? 'cube' : 'cube-outline'} focused={focused} />
+          ),
+          tabBarActiveBackgroundColor: colors.primary,
+          tabBarItemStyle: { borderRadius: radius.md, marginHorizontal: 2 },
+        }}
+      />
+      <Tabs.Screen
+        name="Settings"
+        component={SettingsScreen}
+        options={{
+          title: t('settings'),
+          tabBarIcon: ({ focused }) => (
+            <TabIcon name={focused ? 'settings' : 'settings-outline'} focused={focused} />
+          ),
+          tabBarActiveBackgroundColor: colors.primary,
+          tabBarItemStyle: { borderRadius: radius.md, marginHorizontal: 2 },
+        }}
+      />
     </Tabs.Navigator>
   );
 }
@@ -85,9 +155,9 @@ export default function RootNavigator() {
         screenOptions={{
           headerTitleAlign: 'center',
           headerStyle: { backgroundColor: colors.card },
-          headerTintColor: colors.text,
-          headerTitleStyle: { fontWeight: '700' },
-          headerShadowVisible: false,
+          headerTintColor: colors.primary,
+          headerTitleStyle: { fontWeight: '700', fontSize: 17 },
+          headerShadowVisible: true,
           contentStyle: { backgroundColor: colors.bg },
         }}
       >
