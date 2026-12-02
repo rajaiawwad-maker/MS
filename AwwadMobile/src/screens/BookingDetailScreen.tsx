@@ -63,7 +63,13 @@ export default function BookingDetailScreen() {
     try {
       const data = await api.get<BookingDetail>(`/bookings/${id}`);
       setBooking(data);
-      setConfirmUrl(data.confirmation_url ?? null);
+      let url = data.confirmation_url ?? null;
+      if (!url && data.customer_confirmation_token) {
+        const base = useStore.getState().baseUrl || '';
+        const root = base.replace(/\/api(?:\/v\d+)?\/?$/, '');
+        url = root ? `${root}/confirm.php?token=${data.customer_confirmation_token}` : null;
+      }
+      setConfirmUrl(url);
     } catch (err) {
       setError(firstErrorMessage(err));
     }
@@ -120,9 +126,15 @@ export default function BookingDetailScreen() {
     setBusy(true);
     try {
       const result = await api.post<{ confirmation_url: string }>(`/bookings/${id}/regenerate_token`);
-      setConfirmUrl(result.confirmation_url);
-      Alert.alert(t('confirmationLink'), result.confirmation_url, [
-        { text: t('copyLink'), onPress: () => copyConfirmationUrl(result.confirmation_url) },
+      let url = result.confirmation_url;
+      if (!url && booking?.customer_confirmation_token) {
+        const base = useStore.getState().baseUrl || '';
+        const root = base.replace(/\/api(?:\/v\d+)?\/?$/, '');
+        url = root ? `${root}/confirm.php?token=${booking.customer_confirmation_token}` : '';
+      }
+      setConfirmUrl(url);
+      Alert.alert(t('confirmationLink'), url, [
+        { text: t('copyLink'), onPress: () => copyConfirmationUrl(url) },
         { text: t('close'), style: 'cancel' },
       ]);
     } catch (err) {
