@@ -11,4 +11,5 @@ Thumbs.db
 node_modules/
 trae-sandbox.bat
 AwwadMobile/*.apk
+AwwadMobile/Mobile Patches/
 AwwadMobile/build*.txt
