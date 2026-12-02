@@ -6,6 +6,7 @@ const KEYS = {
   token: 'am.token',
   user: 'am.user',
   lang: 'am.lang',
+  whatsappCountryCode: 'am.whatsappCountryCode',
 } as const;
 
 export const DEFAULT_BASE_URL = 'https://awwadevents.com/api/v1';

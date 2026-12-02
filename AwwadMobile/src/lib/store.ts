@@ -27,13 +27,14 @@ export const useStore = create<AppState>(set => ({
   lang: 'en',
   whatsappCountryCode: '966',
   hydrate: async () => {
-    const [baseUrl, token, user, lang] = await Promise.all([
+    const [baseUrl, token, user, lang, whatsappCountryCode] = await Promise.all([
       storage.getBaseUrl(),
       storage.getToken(),
       storage.getStoredUser(),
       storage.getLang(),
+      storage.getWhatsappCountryCode(),
     ]);
-    set({ baseUrl, token, user, lang, hydrated: true });
+    set({ baseUrl, token, user, lang, whatsappCountryCode, hydrated: true });
   },
   setBaseUrl: async (url: string) => {
     const clean = url.trim().replace(/\/+$/, '');
