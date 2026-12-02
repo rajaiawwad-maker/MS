@@ -14,7 +14,9 @@ for /f "usebackq tokens=1,2 delims==" %%a in ("android\app\version.properties") 
 set "VCODE=%VCODE: =%"
 if "%VCODE%"=="" set "VCODE=1"
 set "VNAME=1.0.%VCODE%"
-set "OUTAPK=AwwadMobile-v%VNAME%-release.apk"
+set "PATCHDIR=Mobile Patches"
+if not exist "%PATCHDIR%" mkdir "%PATCHDIR%"
+set "OUTAPK=%PATCHDIR%\AwwadMobile-v%VNAME%-release.apk"
 
 rem ---- write version constants for the JS bundle (shown in About screen) ----
 (
