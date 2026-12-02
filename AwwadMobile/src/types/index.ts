@@ -40,6 +40,7 @@ export interface Client {
   name: string;
   phone: string;
   alt_phone: string | null;
+  country_code: string | null;
   email: string | null;
   address: string | null;
   notes: string | null;

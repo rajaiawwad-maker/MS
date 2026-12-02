@@ -62,7 +62,7 @@ function handle_calendar_download($params) {
     $dtstart = date('Ymd\THis\Z', strtotime($booking['date_from'] . ' ' . $st));
     $dtend = date('Ymd\THis\Z', strtotime($booking['date_to'] . ' ' . $et));
     $location = isset($booking['location']) ? $booking['location'] : '';
-    $site_url = defined('SITE_URL') ? rtrim(SITE_URL, '/') : '';
+    $site_url = defined('SITE_ROOT_URL') ? rtrim(SITE_ROOT_URL, '/') : '';
     $description = 'Event at client ' . $booking['client_name'];
     $ics = "BEGIN:VCALENDAR\r\n";
     $ics .= "VERSION:2.0\r\n";

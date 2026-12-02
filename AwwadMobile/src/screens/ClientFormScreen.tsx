@@ -41,6 +41,7 @@ export default function ClientFormScreen() {
       setName(client.name);
       setPhone(client.phone);
       setAltPhone(client.alt_phone ?? '');
+      setCountryCode(client.country_code ?? '');
       setEmail(client.email ?? '');
       setAddress(client.address ?? '');
       setNotes(client.notes ?? '');
@@ -66,6 +67,7 @@ export default function ClientFormScreen() {
       name: name.trim(),
       phone: phone.trim(),
       alt_phone: altPhone.trim(),
+      country_code: countryCode.replace(/[^0-9]/g, ''),
       email: email.trim(),
       address: address.trim(),
       notes: notes.trim(),

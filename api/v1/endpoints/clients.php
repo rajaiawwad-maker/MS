@@ -59,6 +59,7 @@ function handle_clients_detail($params) {
 
 function handle_clients_create($params) {
     global $conn;
+    ensure_clients_country_code_column();
     $body = api_get_json();
     $errors = [];
 
@@ -83,6 +84,11 @@ function handle_clients_create($params) {
     $email = isset($body['email']) && trim($body['email']) !== '' ? trim($body['email']) : null;
     $address = isset($body['address']) && trim($body['address']) !== '' ? trim($body['address']) : null;
     $notes = isset($body['notes']) && trim($body['notes']) !== '' ? trim($body['notes']) : null;
+    $countryCode = null;
+    if (isset($body['country_code'])) {
+        $cc = preg_replace('/[^0-9]/', '', trim((string)$body['country_code']));
+        $countryCode = $cc !== '' ? $cc : null;
+    }
 
     if ($email !== null) {
         $emailErrors = [];
@@ -118,6 +124,7 @@ function handle_clients_create($params) {
 
 function handle_clients_update($params) {
     global $conn;
+    ensure_clients_country_code_column();
     $id = (int)($params['id'] ?? 0);
 
     $stmt = $conn->prepare("SELECT * FROM clients WHERE id = ?");
@@ -138,6 +145,11 @@ function handle_clients_update($params) {
     $address = isset($body['address']) ? (trim($body['address']) !== '' ? trim($body['address']) : null) : $old['address'];
     $notes = isset($body['notes']) ? (trim($body['notes']) !== '' ? trim($body['notes']) : null) : $old['notes'];
     $active = isset($body['active']) ? (int)$body['active'] : (int)$old['active'];
+    $countryCode = $old['country_code'] ?? null;
+    if (isset($body['country_code'])) {
+        $cc = preg_replace('/[^0-9]/', '', trim((string)$body['country_code']));
+        $countryCode = $cc !== '' ? $cc : null;
+    }
 
     if ($name === '') {
         $errors['name'][] = 'Name is required';

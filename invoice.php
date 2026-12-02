@@ -34,12 +34,10 @@ $subtotal = 0;
 foreach ($bookingItems as $bi) {
     $subtotal += (float)$bi['rental_value'] * (int)$bi['quantity'];
 }
-$djRak = (float)$booking['dj_rak_amount'];
 $tax = 0;
 $discount = 0;
-$itemsTotal = $subtotal + $djRak;
 $quoted = (float)$booking['quoted_amount'];
-if ($quoted <= 0) $quoted = $itemsTotal;
+if ($quoted <= 0) $quoted = $subtotal;
 $grandTotal = $quoted;
 $pending = max(0, $quoted - $collected);
 

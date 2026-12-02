@@ -74,12 +74,17 @@ function handle_bookings_detail($params) {
     $collected = getBookingCollectedAmount($id);
     $pending = getBookingPendingAmount($id);
     $invoice_url = null;
-    if (defined('SITE_URL')) {
-        $invoice_url = rtrim(SITE_URL, '/') . '/invoice.php?id=' . $id;
+    if (defined('SITE_ROOT_URL')) {
+        $invoice_url = rtrim(SITE_ROOT_URL, '/') . '/invoice.php?id=' . $id;
     }
     $confirmation_url = null;
-    if (!empty($booking['customer_confirmation_token']) && defined('SITE_URL')) {
-        $confirmation_url = rtrim(SITE_URL, '/') . '/confirm.php?token=' . $booking['customer_confirmation_token'];
+    if (empty($booking['customer_confirmation_token'])) {
+        $booking['customer_confirmation_token'] = generateToken(32);
+        $conn->prepare('UPDATE bookings SET customer_confirmation_token = ? WHERE id = ?')
+            ->execute([$booking['customer_confirmation_token'], $id]);
+    }
+    if (defined('SITE_ROOT_URL')) {
+        $confirmation_url = rtrim(SITE_ROOT_URL, '/') . '/confirm.php?token=' . $booking['customer_confirmation_token'];
     }
     $data = $booking;
     $data['items'] = $items;
@@ -415,7 +420,7 @@ function handle_bookings_regenerate_token($params) {
     $new = generateToken(32);
     $stmt = $conn->prepare('UPDATE bookings SET customer_confirmation_token = ? WHERE id = ?');
     $stmt->execute([$new, $id]);
-    $url = (defined('SITE_URL') ? rtrim(SITE_URL, '/') : '') . '/confirm.php?token=' . $new;
+    $url = (defined('SITE_ROOT_URL') ? rtrim(SITE_ROOT_URL, '/') : '') . '/confirm.php?token=' . $new;
     auditLog('regenerate_confirmation_token', 'booking', $id, null, ['confirmation_token' => $new]);
     api_success(['confirmation_token' => $new, 'confirmation_url' => $url], 'Confirmation token regenerated', 200);
 }
