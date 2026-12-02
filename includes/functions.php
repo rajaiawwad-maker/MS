@@ -585,6 +585,20 @@ function ensure_login_attempts_table() {
     } catch (Exception $e) {}
 }
 
+function ensure_clients_country_code_column() {
+    global $conn;
+    if (!$conn) return;
+    static $ensured = false;
+    if ($ensured) return;
+    try {
+        $stmt = $conn->query("SHOW COLUMNS FROM clients LIKE 'country_code'");
+        if (!$stmt->fetch()) {
+            $conn->exec("ALTER TABLE clients ADD COLUMN country_code VARCHAR(8) DEFAULT NULL AFTER alt_phone");
+        }
+        $ensured = true;
+    } catch (Exception $e) {}
+}
+
 function record_failed_login($username) {
     global $conn;
     ensure_login_attempts_table();

@@ -73,6 +73,7 @@ export interface Booking {
   internal_notes?: string | null;
   client_name?: string;
   client_phone?: string;
+  client_country_code?: string | null;
   created_at?: string;
 }
 

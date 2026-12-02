@@ -637,6 +637,7 @@ return [
     'c.all_statuses'           => 'All Statuses',
     'c.primary_phone'          => 'Primary Phone',
     'c.alt_phone'              => 'Alt Phone',
+    'c.country_code'           => 'Country Code',
     'c.name_phone_required'    => 'Name and phone are required',
     'c.deactivated'            => 'Client deactivated.',
     'c.no_clients'             => 'No clients found',

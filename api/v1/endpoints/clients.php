@@ -97,9 +97,9 @@ function handle_clients_create($params) {
         }
     }
 
-    $stmt = $conn->prepare("INSERT INTO clients (name, phone, alt_phone, email, address, notes, active, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, 1, NOW())");
-    $stmt->execute([$name, $phone, $altPhone, $email, $address, $notes]);
+    $stmt = $conn->prepare("INSERT INTO clients (name, phone, alt_phone, country_code, email, address, notes, active, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 1, NOW())");
+    $stmt->execute([$name, $phone, $altPhone, $countryCode, $email, $address, $notes]);
     $newId = (int)$conn->lastInsertId();
 
     $stmt = $conn->prepare("SELECT c.*,
@@ -169,8 +169,8 @@ function handle_clients_update($params) {
         api_error('Validation failed', 'validation_failed', 422, $errors);
     }
 
-    $stmt = $conn->prepare("UPDATE clients SET name = ?, phone = ?, alt_phone = ?, email = ?, address = ?, notes = ?, active = ? WHERE id = ?");
-    $stmt->execute([$name, $phone, $altPhone, $email, $address, $notes, $active, $id]);
+    $stmt = $conn->prepare("UPDATE clients SET name = ?, phone = ?, alt_phone = ?, country_code = ?, email = ?, address = ?, notes = ?, active = ? WHERE id = ?");
+    $stmt->execute([$name, $phone, $altPhone, $countryCode, $email, $address, $notes, $active, $id]);
 
     $stmt = $conn->prepare("SELECT c.*,
         (SELECT COUNT(*) FROM bookings WHERE client_id = c.id) as bookings_count

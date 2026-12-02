@@ -390,6 +390,7 @@ return [
     'c.email'                  => 'البريد الإلكتروني',
     'c.address'                => 'العنوان',
     'c.notes'                  => 'ملاحظات',
+    'c.country_code'           => 'رمز الدولة',
     'c.add_client'             => 'إضافة عميل',
     'c.edit_client'            => 'تعديل العميل',
     'c.save_client'            => 'حفظ العميل',

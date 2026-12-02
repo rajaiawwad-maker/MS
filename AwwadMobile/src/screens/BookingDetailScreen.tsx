@@ -136,7 +136,7 @@ export default function BookingDetailScreen() {
     if (!booking) {
       return;
     }
-    const digits = sanitizePhone(booking.client_phone, countryCode);
+    const digits = sanitizePhone(booking.client_phone, booking.client_country_code || countryCode);
     const itemsText = booking.items
       .map(item => `• ${item.item_type_name ?? `#${item.item_type_id}`} ×${item.quantity}`)
       .join('\n');

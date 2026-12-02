@@ -126,6 +126,7 @@ CREATE TABLE `clients` (
   `name` VARCHAR(200) NOT NULL,
   `phone` VARCHAR(30) NOT NULL,
   `alt_phone` VARCHAR(30) DEFAULT NULL,
+  `country_code` VARCHAR(8) DEFAULT NULL,
   `email` VARCHAR(150) DEFAULT NULL,
   `address` TEXT DEFAULT NULL,
   `notes` TEXT DEFAULT NULL,

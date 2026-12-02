@@ -2,6 +2,7 @@
 
 function handle_bookings_list($params) {
     global $conn;
+    ensure_clients_country_code_column();
     $where = [];
     $args = [];
     $status = $params['status'] ?? null;
@@ -58,7 +59,7 @@ function handle_bookings_detail($params) {
     if ($id === null) {
         api_error('Booking not found', 'not_found', 404);
     }
-    $stmt = $conn->prepare('SELECT b.*, c.name as client_name, c.phone as client_phone FROM bookings b INNER JOIN clients c ON b.client_id = c.id WHERE b.id = ?');
+    $stmt = $conn->prepare('SELECT b.*, c.name as client_name, c.phone as client_phone, c.country_code as client_country_code FROM bookings b INNER JOIN clients c ON b.client_id = c.id WHERE b.id = ?');
     $stmt->execute([$id]);
     $booking = $stmt->fetch();
     if (!$booking) {
@@ -421,11 +422,12 @@ function handle_bookings_regenerate_token($params) {
 
 function handle_bookings_invoice($params) {
     global $conn;
+    ensure_clients_country_code_column();
     $id = $params['id'] ?? null;
     if ($id === null) {
         api_error('Booking not found', 'not_found', 404);
     }
-    $stmt = $conn->prepare('SELECT b.*, c.name as client_name, c.phone as client_phone, c.alt_phone as client_alt_phone, c.email as client_email, c.address as client_address FROM bookings b INNER JOIN clients c ON b.client_id = c.id WHERE b.id = ?');
+    $stmt = $conn->prepare('SELECT b.*, c.name as client_name, c.phone as client_phone, c.country_code as client_country_code, c.alt_phone as client_alt_phone, c.email as client_email, c.address as client_address FROM bookings b INNER JOIN clients c ON b.client_id = c.id WHERE b.id = ?');
     $stmt->execute([$id]);
     $booking = $stmt->fetch();
     if (!$booking) {
@@ -454,6 +456,7 @@ function handle_bookings_invoice($params) {
         'id' => $booking['client_id'],
         'name' => $booking['client_name'],
         'phone' => $booking['client_phone'],
+        'country_code' => $booking['client_country_code'],
         'alt_phone' => $booking['client_alt_phone'],
         'email' => $booking['client_email'],
         'address' => $booking['client_address'],

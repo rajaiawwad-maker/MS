@@ -37,6 +37,7 @@ const dict: Record<string, Entry> = {
   email: { en: 'Email', ar: 'البريد الإلكتروني' },
   address: { en: 'Address', ar: 'العنوان' },
   notes: { en: 'Notes', ar: 'ملاحظات' },
+  countryCode: { en: 'Country code', ar: 'رمز الدولة' },
   newBooking: { en: 'New booking', ar: 'حجز جديد' },
   bookingNumber: { en: 'Booking #', ar: 'رقم الحجز' },
   client: { en: 'Client', ar: 'العميل' },

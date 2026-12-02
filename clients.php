@@ -6,6 +6,8 @@ requirePermission('view_clients');
 $page_title = t('title.clients_list');
 $active_nav = 'clients';
 
+ensure_clients_country_code_column();
+
 $search = trim($_GET['q'] ?? '');
 $where = ['1=1']; $params = [];
 if ($search !== '') {
@@ -161,6 +163,7 @@ function loadClient(id) {
     $('#clientAction').val('update');
     $('#clientId').val(c.id);
     $('#clientName').val(c.name); $('#clientPhone').val(c.phone); $('#clientAltPhone').val(c.alt_phone || '');
+    $('#clientCountryCode').val(c.country_code || '');
     $('#clientEmail').val(c.email || ''); $('#clientAddress').val(c.address || ''); $('#clientNotes').val(c.notes || '');
     $('#clientActive').prop('checked', parseInt(c.active) === 1);
 }

@@ -76,6 +76,7 @@ export default function ClientDetailScreen() {
             {!client.active ? <Badge label={t('inactive')} color={colors.muted} /> : null}
           </View>
           <KeyValue label={t('phone')} value={client.phone} />
+          {client.country_code ? <KeyValue label={t('countryCode')} value={client.country_code} /> : null}
           {client.alt_phone ? <KeyValue label="Alt phone" value={client.alt_phone} /> : null}
           <KeyValue label={t('email')} value={client.email ?? '-'} />
           <KeyValue label={t('address')} value={client.address ?? '-'} />

@@ -22,6 +22,7 @@ export default function ClientFormScreen() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [altPhone, setAltPhone] = useState('');
+  const [countryCode, setCountryCode] = useState('');
   const [email, setEmail] = useState('');
   const [address, setAddress] = useState('');
   const [notes, setNotes] = useState('');
@@ -99,6 +100,7 @@ export default function ClientFormScreen() {
           <TextField label={t('name')} value={name} onChangeText={setName} autoCapitalize="words" />
           <TextField label={t('phone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
           <TextField label="Alt phone" value={altPhone} onChangeText={setAltPhone} keyboardType="phone-pad" />
+          <TextField label={t('countryCode')} value={countryCode} onChangeText={setCountryCode} keyboardType="number-pad" />
           <TextField label={t('email')} value={email} onChangeText={setEmail} keyboardType="email-address" />
           <TextField label={t('address')} value={address} onChangeText={setAddress} autoCapitalize="sentences" />
           <TextField label={t('notes')} value={notes} onChangeText={setNotes} multiline autoCapitalize="sentences" />
