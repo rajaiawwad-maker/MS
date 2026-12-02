@@ -25,6 +25,7 @@ export interface User {
   active: boolean;
   permissions: string[];
   lang: string;
+  whatsapp_country_code?: string;
 }
 
 export interface LoginResponse {

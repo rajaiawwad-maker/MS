@@ -1,4 +1,19 @@
 <?php
+function apiWhatsappCountryCode() {
+    global $conn;
+    try {
+        $stmt = $conn->prepare("SELECT setting_value FROM system_settings WHERE setting_key = 'whatsapp_country_code' LIMIT 1");
+        $stmt->execute();
+        $digits = preg_replace('/[^0-9]/', '', (string)$stmt->fetchColumn());
+        if ($digits !== '') {
+            return $digits;
+        }
+    } catch (Exception $e) {
+        // fall through to default
+    }
+    return '966';
+}
+
 function handle_auth_login($params) {
     global $conn;
     $body = api_get_json();
@@ -65,6 +80,7 @@ function handle_auth_login($params) {
         'active' => (bool)$user['active'],
         'permissions' => $perms,
         'lang' => $langCode,
+        'whatsapp_country_code' => apiWhatsappCountryCode(),
     ];
 
     auditLog('logged_in', 'User', (int)$user['id'], null, $responseUser);
@@ -125,6 +141,7 @@ function handle_auth_me($params) {
         'active' => (bool)$user['active'],
         'permissions' => $perms,
         'lang' => $langCode,
+        'whatsapp_country_code' => apiWhatsappCountryCode(),
     ];
 
     api_success($responseUser, 'Current user', 200);

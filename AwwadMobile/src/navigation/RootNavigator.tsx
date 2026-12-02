@@ -137,19 +137,14 @@ export default function RootNavigator() {
     }
     api
       .get<User>('/auth/me')
-      .then(user => useStore.getState().setUser(user))
-      .catch(() => {
-        // 401 is handled by the api interceptor (auto logout)
-      });
-    api
-      .get<Record<string, string>>('/settings')
-      .then(settings => {
-        if (settings && settings.whatsapp_country_code) {
-          useStore.getState().setWhatsappCountryCode(settings.whatsapp_country_code);
+      .then(user => {
+        useStore.getState().setUser(user);
+        if (user.whatsapp_country_code) {
+          useStore.getState().setWhatsappCountryCode(user.whatsapp_country_code);
         }
       })
       .catch(() => {
-        // Non-admins may lack manage_settings; keep the default country code.
+        // 401 is handled by the api interceptor (auto logout)
       });
   }, [hydrated, token]);
 

@@ -47,6 +47,7 @@ export const useStore = create<AppState>(set => ({
   setWhatsappCountryCode: (code: string) => {
     const clean = (code ?? '').replace(/[^0-9]/g, '');
     if (clean.length > 0) {
+      void storage.setWhatsappCountryCode(clean);
       set({ whatsappCountryCode: clean });
     }
   },

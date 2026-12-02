@@ -61,3 +61,12 @@ export async function getLang(): Promise<StoredLang> {
 export async function setLang(lang: StoredLang): Promise<void> {
   await AsyncStorage.setItem(KEYS.lang, lang);
 }
+
+export async function getWhatsappCountryCode(): Promise<string> {
+  const value = await AsyncStorage.getItem(KEYS.whatsappCountryCode);
+  return value && value.length > 0 ? value : '966';
+}
+
+export async function setWhatsappCountryCode(code: string): Promise<void> {
+  await AsyncStorage.setItem(KEYS.whatsappCountryCode, code);
+}
