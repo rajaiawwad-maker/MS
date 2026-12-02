@@ -106,6 +106,7 @@ export interface BookingDetail extends Booking {
   items: BookingItem[];
   payments: Payment[];
   invoice_url: string | null;
+  confirmation_url: string | null;
   totals: BookingTotals;
 }
 

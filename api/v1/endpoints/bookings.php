@@ -24,6 +24,17 @@ function handle_bookings_list($params) {
         $where[] = 'b.date_to <= ?';
         $args[] = $date_to;
     }
+    // Overlap filter: bookings active (running) during [active_from, active_to].
+    $active_from = $params['active_from'] ?? null;
+    if ($active_from !== null && $active_from !== '') {
+        $where[] = 'b.date_to >= ?';
+        $args[] = $active_from;
+    }
+    $active_to = $params['active_to'] ?? null;
+    if ($active_to !== null && $active_to !== '') {
+        $where[] = 'b.date_from <= ?';
+        $args[] = $active_to;
+    }
     $q = $params['q'] ?? null;
     if ($q !== null && $q !== '') {
         $where[] = '(b.booking_number LIKE ? OR c.name LIKE ?)';
@@ -65,10 +76,15 @@ function handle_bookings_detail($params) {
     if (defined('SITE_URL')) {
         $invoice_url = rtrim(SITE_URL, '/') . '/invoice.php?id=' . $id;
     }
+    $confirmation_url = null;
+    if (!empty($booking['customer_confirmation_token']) && defined('SITE_URL')) {
+        $confirmation_url = rtrim(SITE_URL, '/') . '/confirm.php?token=' . $booking['customer_confirmation_token'];
+    }
     $data = $booking;
     $data['items'] = $items;
     $data['payments'] = $payments;
     $data['invoice_url'] = $invoice_url;
+    $data['confirmation_url'] = $confirmation_url;
     $data['totals'] = [
         'quoted_amount' => (float)$booking['quoted_amount'],
         'dj_rak_amount' => (float)$booking['dj_rak_amount'],

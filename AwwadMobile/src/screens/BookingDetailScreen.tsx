@@ -2,6 +2,7 @@ import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Clipboard,
   Linking,
   Modal,
   Pressable,
@@ -46,6 +47,7 @@ export default function BookingDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmUrl, setConfirmUrl] = useState<string | null>(null);
   const countryCode = useStore(state => state.whatsappCountryCode);
 
   const [paymentOpen, setPaymentOpen] = useState(false);
@@ -61,6 +63,7 @@ export default function BookingDetailScreen() {
     try {
       const data = await api.get<BookingDetail>(`/bookings/${id}`);
       setBooking(data);
+      setConfirmUrl(data.confirmation_url ?? null);
     } catch (err) {
       setError(firstErrorMessage(err));
     }
@@ -108,11 +111,20 @@ export default function BookingDetailScreen() {
     ]);
   };
 
+  const copyConfirmationUrl = (url: string) => {
+    Clipboard.setString(url);
+    Alert.alert(t('confirmationLink'), t('copied'));
+  };
+
   const regenerateToken = async () => {
     setBusy(true);
     try {
       const result = await api.post<{ confirmation_url: string }>(`/bookings/${id}/regenerate_token`);
-      Alert.alert(t('confirmationLink'), result.confirmation_url);
+      setConfirmUrl(result.confirmation_url);
+      Alert.alert(t('confirmationLink'), result.confirmation_url, [
+        { text: t('copyLink'), onPress: () => copyConfirmationUrl(result.confirmation_url) },
+        { text: t('close'), style: 'cancel' },
+      ]);
     } catch (err) {
       Alert.alert(t('error'), firstErrorMessage(err));
     } finally {
@@ -135,6 +147,7 @@ export default function BookingDetailScreen() {
       booking.location ? `${t('location')}: ${booking.location}` : null,
       `${t('quotedAmount')}: ${formatMoney(booking.totals.quoted_amount)}`,
       itemsText ? `\n${itemsText}` : null,
+      confirmUrl ? `\n${t('confirmPrompt')}\n${confirmUrl}` : null,
     ].filter((line): line is string => Boolean(line));
     const message = encodeURIComponent(lines.join('\n'));
     const appUrl = digits
@@ -281,6 +294,23 @@ export default function BookingDetailScreen() {
           )}
         </Card>
 
+        {confirmUrl ? (
+          <>
+            <SectionTitle>{t('confirmationLink')}</SectionTitle>
+            <Card>
+              <Text style={styles.link} selectable>
+                {confirmUrl}
+              </Text>
+              <Button
+                title={t('copyLink')}
+                variant="outline"
+                onPress={() => copyConfirmationUrl(confirmUrl)}
+                style={styles.copyButton}
+              />
+            </Card>
+          </>
+        ) : null}
+
         {canEdit ? (
           <>
             <SectionTitle>{t('status')}</SectionTitle>
@@ -422,6 +452,14 @@ const styles = StyleSheet.create({
   muted: {
     color: colors.muted,
     fontSize: 13,
+  },
+  link: {
+    color: colors.primary,
+    fontSize: 13,
+    marginBottom: spacing.md,
+  },
+  copyButton: {
+    marginTop: spacing.xs,
   },
   itemRow: {
     flexDirection: 'row',

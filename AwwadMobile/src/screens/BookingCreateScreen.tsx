@@ -70,11 +70,6 @@ export default function BookingCreateScreen() {
     [rows],
   );
 
-  const grandTotal = useMemo(
-    () => quotedTotal + toNumber(djRakAmount),
-    [quotedTotal, djRakAmount],
-  );
-
   const updateRow = (key: string, patch: Partial<ItemRow>) => {
     setRows(prev => prev.map(row => (row.key === key ? { ...row, ...patch } : row)));
   };
@@ -112,7 +107,7 @@ export default function BookingCreateScreen() {
         client_id: clientId,
         date_from: toApiDate(dateFrom),
         date_to: toApiDate(dateTo),
-        quoted_amount: grandTotal,
+        quoted_amount: quotedTotal,
         dj_rak_amount: toNumber(djRakAmount),
         status,
         items: apiItems,
@@ -214,7 +209,7 @@ export default function BookingCreateScreen() {
           />
           <View style={styles.lineTotalRow}>
             <Text style={styles.totalLabel}>{t('quotedAmount')}</Text>
-            <Text style={[styles.amount, styles.totalValue]}>{formatMoney(grandTotal)}</Text>
+            <Text style={[styles.amount, styles.totalValue]}>{formatMoney(quotedTotal)}</Text>
           </View>
         </Card>
 

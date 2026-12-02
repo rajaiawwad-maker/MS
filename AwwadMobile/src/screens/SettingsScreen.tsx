@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { api } from '../lib/api';
+import { APP_VERSION, APP_VERSION_CODE } from '../lib/appVersion';
 import { useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
 import { DEFAULT_BASE_URL, type StoredLang } from '../lib/storage';
@@ -99,7 +100,8 @@ export default function SettingsScreen() {
         <SectionTitle>{t('about')}</SectionTitle>
         <Card>
           <KeyValue label={t('appName')} value="AwwadMobile" />
-          <KeyValue label={t('version')} value="0.0.1" />
+          <KeyValue label={t('version')} value={APP_VERSION} />
+          <KeyValue label={t('build')} value={String(APP_VERSION_CODE)} />
           <KeyValue label="API" value="v1" />
         </Card>
 
