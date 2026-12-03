@@ -306,23 +306,6 @@ export default function BookingDetailScreen() {
           )}
         </Card>
 
-        {confirmUrl ? (
-          <>
-            <SectionTitle>{t('confirmationLink')}</SectionTitle>
-            <Card>
-              <Text style={styles.link} selectable>
-                {confirmUrl}
-              </Text>
-              <Button
-                title={t('copyLink')}
-                variant="outline"
-                onPress={() => copyConfirmationUrl(confirmUrl)}
-                style={styles.copyButton}
-              />
-            </Card>
-          </>
-        ) : null}
-
         {canEdit ? (
           <>
             <SectionTitle>{t('status')}</SectionTitle>
@@ -464,14 +447,6 @@ const styles = StyleSheet.create({
   muted: {
     color: colors.muted,
     fontSize: 13,
-  },
-  link: {
-    color: colors.primary,
-    fontSize: 13,
-    marginBottom: spacing.md,
-  },
-  copyButton: {
-    marginTop: spacing.xs,
   },
   itemRow: {
     flexDirection: 'row',

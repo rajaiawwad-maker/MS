@@ -229,7 +229,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   chips: {
-    maxHeight: 48,
+    flexGrow: 0,
+    flexShrink: 0,
     backgroundColor: colors.card,
   },
   chipsContent: {
