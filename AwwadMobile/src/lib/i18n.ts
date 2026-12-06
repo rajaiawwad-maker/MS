@@ -45,6 +45,8 @@ const dict: Record<string, Entry> = {
   dateTo: { en: 'Date to', ar: 'إلى تاريخ' },
   quotedAmount: { en: 'Quoted amount', ar: 'المبلغ المقدّر' },
   collected: { en: 'Collected', ar: 'المحصّل' },
+  partiallyCollected: { en: 'Partially Collected', ar: 'محصّل جزئياً' },
+  notCollected: { en: 'Not Collected', ar: 'غير محصّل' },
   pending: { en: 'Pending', ar: 'المتبقي' },
   total: { en: 'Total', ar: 'الإجمالي' },
   items: { en: 'Items', ar: 'العناصر' },

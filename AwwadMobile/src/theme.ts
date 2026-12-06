@@ -104,6 +104,21 @@ export function bookingStatusColor(status?: BookingStatus | string | null): stri
   }
 }
 
+export function paymentStatusColor(status?: string | null): string {
+  switch (status) {
+    case 'Fully Collected':
+      return colors.success;
+    case 'Partially Collected':
+      return colors.warning;
+    case 'Not Collected':
+      return colors.muted;
+    case 'Canceled':
+      return colors.danger;
+    default:
+      return colors.muted;
+  }
+}
+
 export function itemStatusColor(status?: string | null): string {
   switch (status) {
     case 'Available':

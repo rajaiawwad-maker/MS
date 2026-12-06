@@ -15,7 +15,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { api, firstErrorMessage } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/formatters';
 import { useT } from '../lib/i18n';
-import { bookingStatusColor, colors, radius, shadow, spacing } from '../theme';
+import { bookingStatusColor, colors, paymentStatusColor, radius, shadow, spacing } from '../theme';
 import type { Booking, BookingStatus } from '../types';
 import { Badge, EmptyState } from '../components/ui';
 import type { RootStackParamList } from '../navigation/types';
@@ -31,6 +31,24 @@ const STATUSES: BookingStatus[] = [
   'Closed',
   'Canceled',
 ];
+
+function paymentStatusLabel(
+  t: (key: string) => string,
+  status?: string | null,
+): string | null {
+  switch (status) {
+    case 'Fully Collected':
+      return t('collected');
+    case 'Partially Collected':
+      return t('partiallyCollected');
+    case 'Not Collected':
+      return t('notCollected');
+    case 'Canceled':
+      return t('canceled');
+    default:
+      return null;
+  }
+}
 
 export default function BookingsScreen() {
   const t = useT();
@@ -107,24 +125,32 @@ export default function BookingsScreen() {
     }
   }, [loadingMore, hasMore, loading, refreshing, fetchPage, page, query, status]);
 
-  const renderItem = ({ item }: { item: Booking }) => (
-    <Pressable
-      style={[styles.row, { borderLeftColor: bookingStatusColor(item.status) }]}
-      onPress={() => navigation.navigate('BookingDetail', { id: item.id })}
-    >
-      <View style={styles.rowMain}>
-        <Text style={styles.rowTitle}>{item.booking_number}</Text>
-        <Text style={styles.rowSub}>{item.client_name}</Text>
-        <Text style={styles.rowSub}>
-          {formatDate(item.date_from)} → {formatDate(item.date_to)}
-        </Text>
-      </View>
-      <View style={styles.rowRight}>
-        <Badge label={item.status} color={bookingStatusColor(item.status)} />
-        <Text style={styles.amount}>{formatMoney(item.quoted_amount)}</Text>
-      </View>
-    </Pressable>
-  );
+  const renderItem = ({ item }: { item: Booking }) => {
+    const payLabel = paymentStatusLabel(t, item.payment_status);
+    return (
+      <Pressable
+        style={[styles.row, { borderLeftColor: bookingStatusColor(item.status) }]}
+        onPress={() => navigation.navigate('BookingDetail', { id: item.id })}
+      >
+        <View style={styles.rowMain}>
+          <Text style={styles.rowTitle}>{item.booking_number}</Text>
+          <Text style={styles.rowSub}>{item.client_name}</Text>
+          <Text style={styles.rowSub}>
+            {formatDate(item.date_from)} → {formatDate(item.date_to)}
+          </Text>
+          {payLabel ? (
+            <View style={styles.payBadge}>
+              <Badge label={payLabel} color={paymentStatusColor(item.payment_status)} />
+            </View>
+          ) : null}
+        </View>
+        <View style={styles.rowRight}>
+          <Badge label={item.status} color={bookingStatusColor(item.status)} />
+          <Text style={styles.amount}>{formatMoney(item.quoted_amount)}</Text>
+        </View>
+      </Pressable>
+    );
+  };
 
   return (
     <View style={styles.screen}>
@@ -296,6 +322,9 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.muted,
     marginTop: 2,
+  },
+  payBadge: {
+    marginTop: spacing.xs,
   },
   amount: {
     fontSize: 14,

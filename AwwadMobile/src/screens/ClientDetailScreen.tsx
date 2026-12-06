@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { api, firstErrorMessage } from '../lib/api';
@@ -109,7 +109,11 @@ export default function ClientDetailScreen() {
             <Text style={styles.muted}>{t('noBookings')}</Text>
           ) : (
             statement?.recent_bookings.map(booking => (
-              <View key={booking.id} style={styles.row}>
+              <Pressable
+                key={booking.id}
+                style={styles.row}
+                onPress={() => navigation.navigate('BookingDetail', { id: booking.id })}
+              >
                 <View style={styles.rowMain}>
                   <Text style={styles.rowTitle}>{booking.booking_number}</Text>
                   <Text style={styles.muted}>{formatDate(booking.date_from)}</Text>
@@ -118,7 +122,8 @@ export default function ClientDetailScreen() {
                   <Badge label={booking.status} color={bookingStatusColor(booking.status)} />
                   <Text style={styles.amount}>{formatMoney(booking.quoted_amount)}</Text>
                 </View>
-              </View>
+                <Text style={styles.chevron}>›</Text>
+              </Pressable>
             ))
           )}
         </Card>
@@ -226,6 +231,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: colors.text,
+  },
+  chevron: {
+    fontSize: 22,
+    color: colors.muted,
+    marginLeft: spacing.sm,
   },
   edit: {
     marginTop: spacing.lg,
