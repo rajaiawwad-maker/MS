@@ -244,7 +244,7 @@ function handle_clients_statement($params) {
         'pending' => $pending,
     ];
 
-    $stmt = $conn->prepare("SELECT id, booking_number, date_from, quoted_amount, status
+    $stmt = $conn->prepare("SELECT id, booking_number, date_from, quoted_amount, status, payment_status
         FROM bookings WHERE client_id = ? ORDER BY id DESC LIMIT 10");
     $stmt->execute([$id]);
     $recentBookings = $stmt->fetchAll();

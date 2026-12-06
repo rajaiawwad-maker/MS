@@ -203,6 +203,7 @@ export interface ClientStatement {
     date_from: string;
     quoted_amount: number | string;
     status: BookingStatus;
+    payment_status?: string | null;
   }>;
   recent_payments: Payment[];
 }
