@@ -91,6 +91,7 @@ const dict: Record<string, Entry> = {
   custom: { en: 'Custom', ar: 'مخصص' },
   apply: { en: 'Apply', ar: 'تطبيق' },
   noSchedule: { en: 'No bookings for this period', ar: 'لا توجد حجوزات في هذه الفترة' },
+  tapDateHint: { en: 'Tap a date to see its bookings', ar: 'اضغط على تاريخ لعرض حجوزاته' },
   topClients: { en: 'Top clients', ar: 'أفضل العملاء' },
   pendingPayments: { en: 'Pending payments', ar: 'دفعات معلّقة' },
   categories: { en: 'Categories', ar: 'التصنيفات' },

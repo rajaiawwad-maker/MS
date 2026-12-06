@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -12,53 +11,58 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { api, firstErrorMessage } from '../lib/api';
-import { formatDate, formatMoney, toApiDate } from '../lib/formatters';
+import { formatDate, formatMoney, fromApiDate, toApiDate, todayApiDate } from '../lib/formatters';
 import { useT } from '../lib/i18n';
+import { useStore } from '../lib/store';
 import { bookingStatusColor, colors, radius, spacing } from '../theme';
 import type { Booking, DashboardStats } from '../types';
-import { Badge, Button } from '../components/ui';
-import { DateField } from '../components/fields';
+import { Badge } from '../components/ui';
 import type { RootStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
-type ScheduleMode = 'today' | 'tomorrow' | 'custom';
 
-function startOfDay(date: Date): Date {
-  const d = new Date(date);
-  d.setHours(0, 0, 0, 0);
-  return d;
-}
+const MONTHS: Record<string, string[]> = {
+  en: [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ],
+  ar: [
+    'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+    'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
+  ],
+};
+
+const WEEKDAYS: Record<string, string[]> = {
+  en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  ar: ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'],
+};
 
 export default function DashboardScreen() {
   const t = useT();
+  const lang = useStore(state => state.lang);
   const navigation = useNavigation<Nav>();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [scheduleMode, setScheduleMode] = useState<ScheduleMode>('today');
-  const [customFrom, setCustomFrom] = useState(() => startOfDay(new Date()));
-  const [customTo, setCustomTo] = useState(() => startOfDay(new Date()));
-  const [draftFrom, setDraftFrom] = useState(() => startOfDay(new Date()));
-  const [draftTo, setDraftTo] = useState(() => startOfDay(new Date()));
-  const [customOpen, setCustomOpen] = useState(false);
+  const [monthCursor, setMonthCursor] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+  const [selectedDay, setSelectedDay] = useState<string | null>(todayApiDate());
   const [schedule, setSchedule] = useState<Booking[]>([]);
   const [scheduleLoading, setScheduleLoading] = useState(true);
   const [scheduleError, setScheduleError] = useState<string | null>(null);
 
-  const scheduleRange = useMemo(() => {
-    if (scheduleMode === 'today') {
-      const today = startOfDay(new Date());
-      return { from: today, to: today };
-    }
-    if (scheduleMode === 'tomorrow') {
-      const tomorrow = startOfDay(new Date());
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      return { from: tomorrow, to: tomorrow };
-    }
-    return { from: startOfDay(customFrom), to: startOfDay(customTo) };
-  }, [scheduleMode, customFrom, customTo]);
+  const monthStart = useMemo(
+    () => new Date(monthCursor.getFullYear(), monthCursor.getMonth(), 1),
+    [monthCursor],
+  );
+  const monthEnd = useMemo(
+    () => new Date(monthCursor.getFullYear(), monthCursor.getMonth() + 1, 0),
+    [monthCursor],
+  );
 
   const load = useCallback(async () => {
     try {
@@ -70,13 +74,13 @@ export default function DashboardScreen() {
     }
   }, []);
 
-  const loadSchedule = useCallback(async (range: { from: Date; to: Date }) => {
+  const loadSchedule = useCallback(async (from: Date, to: Date) => {
     setScheduleLoading(true);
     try {
       setScheduleError(null);
       const result = await api.getList<Booking>('/bookings', {
-        active_from: toApiDate(range.from),
-        active_to: toApiDate(range.to),
+        active_from: toApiDate(from),
+        active_to: toApiDate(to),
         per_page: 100,
       });
       setSchedule(result.data.filter(booking => booking.status !== 'Canceled'));
@@ -93,27 +97,72 @@ export default function DashboardScreen() {
   }, [load]);
 
   useEffect(() => {
-    void loadSchedule(scheduleRange);
-  }, [loadSchedule, scheduleRange]);
+    void loadSchedule(monthStart, monthEnd);
+  }, [loadSchedule, monthStart, monthEnd]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await Promise.all([load(), loadSchedule(scheduleRange)]);
+    await Promise.all([load(), loadSchedule(monthStart, monthEnd)]);
     setRefreshing(false);
-  }, [load, loadSchedule, scheduleRange]);
+  }, [load, loadSchedule, monthStart, monthEnd]);
 
-  const openCustom = () => {
-    setDraftFrom(customFrom);
-    setDraftTo(customTo);
-    setCustomOpen(true);
+  const changeMonth = (delta: number) => {
+    setMonthCursor(prev => new Date(prev.getFullYear(), prev.getMonth() + delta, 1));
+    setSelectedDay(null);
   };
 
-  const applyCustom = () => {
-    setCustomFrom(draftFrom);
-    setCustomTo(draftTo);
-    setScheduleMode('custom');
-    setCustomOpen(false);
+  const goToday = () => {
+    const now = new Date();
+    setMonthCursor(new Date(now.getFullYear(), now.getMonth(), 1));
+    setSelectedDay(todayApiDate());
   };
+
+  const grid = useMemo(() => {
+    const y = monthStart.getFullYear();
+    const m = monthStart.getMonth();
+    const leading = monthStart.getDay();
+    const daysInMonth = monthEnd.getDate();
+    const cells: Array<number | null> = [];
+    for (let i = 0; i < leading; i += 1) {
+      cells.push(null);
+    }
+    for (let d = 1; d <= daysInMonth; d += 1) {
+      cells.push(d);
+    }
+    while (cells.length % 7 !== 0) {
+      cells.push(null);
+    }
+    return { y, m, cells };
+  }, [monthStart, monthEnd]);
+
+  const byDay = useMemo(() => {
+    const map: Record<string, Booking[]> = {};
+    const firstKey = toApiDate(monthStart);
+    const lastKey = toApiDate(monthEnd);
+    schedule.forEach(booking => {
+      const startKey = booking.date_from.slice(0, 10);
+      const endKey = booking.date_to.slice(0, 10);
+      const from = startKey < firstKey ? firstKey : startKey;
+      const to = endKey > lastKey ? lastKey : endKey;
+      if (from > to) {
+        return;
+      }
+      const cursor = fromApiDate(from);
+      const last = fromApiDate(to);
+      while (cursor.getTime() <= last.getTime()) {
+        const key = toApiDate(cursor);
+        if (!map[key]) {
+          map[key] = [];
+        }
+        map[key].push(booking);
+        cursor.setDate(cursor.getDate() + 1);
+      }
+    });
+    return map;
+  }, [schedule, monthStart, monthEnd]);
+
+  const todayKey = todayApiDate();
+  const selectedBookings = selectedDay ? byDay[selectedDay] ?? [] : [];
 
   if (loading) {
     return (
@@ -143,10 +192,6 @@ export default function DashboardScreen() {
     { label: t('collectionRate'), value: `${stats?.collection_pct ?? 0}%`, accent: colors.primary },
   ];
 
-  const fromLabel = formatDate(toApiDate(scheduleRange.from));
-  const toLabel = formatDate(toApiDate(scheduleRange.to));
-  const rangeLabel = fromLabel === toLabel ? fromLabel : `${fromLabel} → ${toLabel}`;
-
   return (
     <>
       <ScrollView
@@ -170,56 +215,97 @@ export default function DashboardScreen() {
         </View>
 
         <Text style={styles.section}>{t('schedule')}</Text>
-        <View style={styles.chips}>
-          <Pressable
-            style={[styles.chip, scheduleMode === 'today' && styles.chipActive]}
-            onPress={() => setScheduleMode('today')}
-          >
-            <Text style={[styles.chipText, scheduleMode === 'today' && styles.chipTextActive]}>
-              {t('today')}
-            </Text>
-          </Pressable>
-          <Pressable
-            style={[styles.chip, scheduleMode === 'tomorrow' && styles.chipActive]}
-            onPress={() => setScheduleMode('tomorrow')}
-          >
-            <Text style={[styles.chipText, scheduleMode === 'tomorrow' && styles.chipTextActive]}>
-              {t('tomorrow')}
-            </Text>
-          </Pressable>
-          <Pressable
-            style={[styles.chip, scheduleMode === 'custom' && styles.chipActive]}
-            onPress={openCustom}
-          >
-            <Text style={[styles.chipText, scheduleMode === 'custom' && styles.chipTextActive]}>
-              {t('custom')}
-            </Text>
-          </Pressable>
-        </View>
-        <Text style={styles.rangeLabel}>{rangeLabel}</Text>
-
-        {scheduleLoading ? (
-          <ActivityIndicator color={colors.primary} style={styles.scheduleLoading} />
-        ) : schedule.length === 0 ? (
-          <Text style={styles.muted}>{scheduleError ?? t('noSchedule')}</Text>
-        ) : (
-          schedule.map(booking => (
-            <Pressable
-              key={booking.id}
-              style={styles.row}
-              onPress={() => navigation.navigate('BookingDetail', { id: booking.id })}
-            >
-              <View style={styles.rowMain}>
-                <Text style={styles.rowTitle}>{booking.booking_number}</Text>
-                <Text style={styles.rowSub}>{booking.client_name}</Text>
-                <Text style={styles.rowSub}>
-                  {formatDate(booking.date_from)} → {formatDate(booking.date_to)}
-                </Text>
-                {booking.location ? <Text style={styles.rowSub}>{booking.location}</Text> : null}
-              </View>
-              <Badge label={booking.status} color={bookingStatusColor(booking.status)} />
+        <View style={styles.calendarCard}>
+          <View style={styles.calendarHeader}>
+            <Pressable style={styles.calNav} onPress={() => changeMonth(-1)} hitSlop={8}>
+              <Text style={styles.calNavText}>‹</Text>
             </Pressable>
-          ))
+            <Pressable style={styles.calTitleWrap} onPress={goToday}>
+              <Text style={styles.calTitle}>
+                {MONTHS[lang][monthStart.getMonth()]} {monthStart.getFullYear()}
+              </Text>
+            </Pressable>
+            <Pressable style={styles.calNav} onPress={() => changeMonth(1)} hitSlop={8}>
+              <Text style={styles.calNavText}>›</Text>
+            </Pressable>
+          </View>
+
+          <View style={styles.weekRow}>
+            {WEEKDAYS[lang].map(day => (
+              <Text key={day} style={styles.weekDay}>
+                {day}
+              </Text>
+            ))}
+          </View>
+
+          {scheduleLoading ? (
+            <ActivityIndicator color={colors.primary} style={styles.scheduleLoading} />
+          ) : (
+            <View style={styles.grid}>
+              {grid.cells.map((day, index) => {
+                if (day === null) {
+                  return <View key={`blank-${index}`} style={styles.dayCell} />;
+                }
+                const key = toApiDate(new Date(grid.y, grid.m, day));
+                const count = byDay[key]?.length ?? 0;
+                const isSelected = key === selectedDay;
+                const isToday = key === todayKey;
+                return (
+                  <Pressable key={key} style={styles.dayCell} onPress={() => setSelectedDay(key)}>
+                    <View style={[styles.dayInner, isSelected && styles.daySelected]}>
+                      <Text
+                        style={[
+                          styles.dayNumber,
+                          isToday && !isSelected && styles.dayNumberToday,
+                          isSelected && styles.dayNumberSelected,
+                        ]}
+                      >
+                        {day}
+                      </Text>
+                      {count > 0 ? (
+                        <View style={[styles.dayCount, isSelected && styles.dayCountSelected]}>
+                          <Text style={styles.dayCountText}>{count}</Text>
+                        </View>
+                      ) : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+        </View>
+
+        {selectedDay ? (
+          <>
+            <Text style={styles.selectedDateLabel}>{formatDate(selectedDay)}</Text>
+            {scheduleError ? (
+              <Text style={styles.muted}>{scheduleError}</Text>
+            ) : selectedBookings.length === 0 ? (
+              <Text style={styles.muted}>{t('noSchedule')}</Text>
+            ) : (
+              selectedBookings.map(booking => (
+                <Pressable
+                  key={booking.id}
+                  style={styles.row}
+                  onPress={() => navigation.navigate('BookingDetail', { id: booking.id })}
+                >
+                  <View style={styles.rowMain}>
+                    <Text style={styles.rowTitle}>{booking.booking_number}</Text>
+                    <Text style={styles.rowSub}>{booking.client_name}</Text>
+                    <Text style={styles.rowSub}>
+                      {formatDate(booking.date_from)} → {formatDate(booking.date_to)}
+                    </Text>
+                    {booking.location ? (
+                      <Text style={styles.rowSub}>{booking.location}</Text>
+                    ) : null}
+                  </View>
+                  <Badge label={booking.status} color={bookingStatusColor(booking.status)} />
+                </Pressable>
+              ))
+            )}
+          </>
+        ) : (
+          <Text style={styles.muted}>{t('tapDateHint')}</Text>
         )}
 
         <Text style={styles.section}>{t('upcomingBookings')}</Text>
@@ -283,26 +369,6 @@ export default function DashboardScreen() {
           })
         )}
       </ScrollView>
-
-      <Modal
-        visible={customOpen}
-        animationType="slide"
-        onRequestClose={() => setCustomOpen(false)}
-      >
-        <View style={styles.modalScreen}>
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>{t('custom')}</Text>
-            <Pressable onPress={() => setCustomOpen(false)}>
-              <Text style={styles.modalClose}>{t('cancel')}</Text>
-            </Pressable>
-          </View>
-          <View style={styles.modalBody}>
-            <DateField label={t('dateFrom')} value={draftFrom} onChange={setDraftFrom} />
-            <DateField label={t('dateTo')} value={draftTo} onChange={setDraftTo} />
-            <Button title={t('apply')} onPress={applyCustom} />
-          </View>
-        </View>
-      </Modal>
     </>
   );
 }
@@ -368,34 +434,108 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
     marginBottom: spacing.sm,
   },
-  chips: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  chip: {
+  calendarCard: {
+    backgroundColor: colors.card,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
+    padding: spacing.md,
+  },
+  calendarHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.md,
+  },
+  calNav: {
+    width: 36,
+    height: 36,
     borderRadius: radius.pill,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: 8,
-    backgroundColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primarySoft,
   },
-  chipActive: {
+  calNavText: {
+    fontSize: 22,
+    lineHeight: 24,
+    color: colors.primary,
+    fontWeight: '700',
+  },
+  calTitleWrap: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  calTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  weekRow: {
+    flexDirection: 'row',
+  },
+  weekDay: {
+    width: `${100 / 7}%`,
+    textAlign: 'center',
+    fontSize: 11,
+    fontWeight: '600',
+    color: colors.muted,
+    marginBottom: spacing.xs,
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  dayCell: {
+    width: `${100 / 7}%`,
+    height: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dayInner: {
+    width: 38,
+    height: 42,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  daySelected: {
     backgroundColor: colors.primary,
-    borderColor: colors.primary,
   },
-  chipText: {
+  dayNumber: {
     fontSize: 14,
     color: colors.text,
   },
-  chipTextActive: {
+  dayNumberToday: {
+    color: colors.primary,
+    fontWeight: '800',
+  },
+  dayNumberSelected: {
     color: colors.white,
     fontWeight: '700',
   },
-  rangeLabel: {
-    fontSize: 13,
-    color: colors.muted,
-    marginTop: spacing.sm,
+  dayCount: {
+    marginTop: 1,
+    minWidth: 16,
+    height: 16,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  dayCountSelected: {
+    backgroundColor: colors.white,
+  },
+  dayCountText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  selectedDateLabel: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.text,
+    marginTop: spacing.md,
     marginBottom: spacing.xs,
   },
   scheduleLoading: {
@@ -428,30 +568,5 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: colors.text,
-  },
-  modalScreen: {
-    flex: 1,
-    backgroundColor: colors.bg,
-    paddingTop: spacing.xl,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    marginBottom: spacing.md,
-  },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.text,
-  },
-  modalClose: {
-    fontSize: 15,
-    color: colors.primary,
-    fontWeight: '600',
-  },
-  modalBody: {
-    paddingHorizontal: spacing.lg,
   },
 });
