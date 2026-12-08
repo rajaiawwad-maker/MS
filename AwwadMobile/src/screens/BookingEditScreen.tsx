@@ -21,6 +21,8 @@ interface ItemRow {
   rental_value: string;
 }
 
+type PriceMode = 'perItem' | 'total';
+
 const STATUSES: BookingStatus[] = [
   'Draft',
   'Quotation',
@@ -224,6 +226,15 @@ export default function BookingEditScreen() {
         />
 
         <Card style={styles.totalCard}>
+          {priceMode === 'total' ? (
+            <TextField
+              label={t('totalAmount')}
+              value={totalAmount}
+              onChangeText={setTotalAmount}
+              keyboardType="numeric"
+              placeholder="0.00"
+            />
+          ) : null}
           <TextField
             label={t('djRakAmount')}
             value={djRakAmount}

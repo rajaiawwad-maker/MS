@@ -128,6 +128,42 @@ export function TextField({
   );
 }
 
+export function SegmentedField<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  style,
+}: {
+  label?: string;
+  value: T;
+  options: Array<{ label: string; value: T }>;
+  onChange: (value: T) => void;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <View style={[styles.field, style]}>
+      {label ? <Text style={styles.label}>{label}</Text> : null}
+      <View style={styles.segmentWrap}>
+        {options.map(option => {
+          const active = option.value === value;
+          return (
+            <Pressable
+              key={String(option.value)}
+              onPress={() => onChange(option.value)}
+              style={[styles.segment, active ? styles.segmentActive : null]}
+            >
+              <Text style={[styles.segmentText, active ? styles.segmentTextActive : null]}>
+                {option.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 export function Badge({ label, color }: { label: string; color: string }) {
   return (
     <View style={[styles.badge, { backgroundColor: `${color}1A`, borderColor: `${color}33` }]}>
@@ -253,6 +289,33 @@ const styles = StyleSheet.create({
     color: colors.danger,
     fontSize: 12,
     marginTop: spacing.xs,
+  },
+  segmentWrap: {
+    flexDirection: 'row',
+    backgroundColor: colors.primarySoft,
+    borderRadius: radius.md,
+    padding: spacing.xs,
+    gap: spacing.xs,
+  },
+  segment: {
+    flex: 1,
+    minHeight: 42,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.sm,
+  },
+  segmentActive: {
+    backgroundColor: colors.primary,
+    ...shadow.card,
+  },
+  segmentText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.muted,
+  },
+  segmentTextActive: {
+    color: colors.white,
   },
   badge: {
     borderRadius: radius.pill,

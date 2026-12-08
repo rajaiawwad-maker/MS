@@ -91,7 +91,7 @@ export default function BookingCreateScreen() {
       .map(row => ({
         item_type_id: row.item_type_id,
         quantity: parseInt(row.quantity, 10) || 0,
-        rental_value: toNumber(row.rental_value),
+        rental_value: priceMode === 'total' ? 0 : toNumber(row.rental_value),
       }));
     if (apiItems.length === 0) {
       setError(t('addItem'));
@@ -200,6 +200,15 @@ export default function BookingCreateScreen() {
         />
 
         <Card style={styles.totalCard}>
+          {priceMode === 'total' ? (
+            <TextField
+              label={t('totalAmount')}
+              value={totalAmount}
+              onChangeText={setTotalAmount}
+              keyboardType="numeric"
+              placeholder="0.00"
+            />
+          ) : null}
           <TextField
             label={t('djRakAmount')}
             value={djRakAmount}
