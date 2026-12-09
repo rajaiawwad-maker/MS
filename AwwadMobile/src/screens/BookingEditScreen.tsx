@@ -7,7 +7,7 @@ import { formatMoney, fromApiDate, toApiDate, toNumber } from '../lib/formatters
 import { useT } from '../lib/i18n';
 import { colors, radius, spacing } from '../theme';
 import type { BookingDetail, BookingStatus, Client, ItemType } from '../types';
-import { Button, Card, Screen, SectionTitle, TextField } from '../components/ui';
+import { Button, Card, Screen, SectionTitle, SegmentedField, TextField } from '../components/ui';
 import { ClientSearchField, DateField, SelectField } from '../components/fields';
 import type { RootStackParamList } from '../navigation/types';
 
@@ -53,6 +53,8 @@ export default function BookingEditScreen() {
   const [dateTo, setDateTo] = useState(new Date());
   const [status, setStatus] = useState<BookingStatus>('Quotation');
   const [rows, setRows] = useState<ItemRow[]>([newRow()]);
+  const [priceMode, setPriceMode] = useState<PriceMode>('perItem');
+  const [totalAmount, setTotalAmount] = useState('');
   const [djRakAmount, setDjRakAmount] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -80,6 +82,10 @@ export default function BookingEditScreen() {
         rental_value: String(toNumber(item.rental_value)),
       }));
       setRows(itemRows.length > 0 ? itemRows : [newRow()]);
+      const quoted = toNumber(booking.totals.quoted_amount);
+      setTotalAmount(quoted ? String(quoted) : '');
+      const allZeroRate = itemRows.length > 0 && itemRows.every(r => toNumber(r.rental_value) === 0);
+      setPriceMode(allZeroRate && quoted > 0 ? 'total' : 'perItem');
     } catch (err) {
       setError(firstErrorMessage(err));
     } finally {
@@ -91,10 +97,12 @@ export default function BookingEditScreen() {
     void load();
   }, [load]);
 
-  const quotedTotal = useMemo(
-    () => rows.reduce((sum, row) => sum + toNumber(row.quantity) * toNumber(row.rental_value), 0),
-    [rows],
-  );
+  const quotedTotal = useMemo(() => {
+    if (priceMode === 'total') {
+      return toNumber(totalAmount);
+    }
+    return rows.reduce((sum, row) => sum + toNumber(row.quantity) * toNumber(row.rental_value), 0);
+  }, [rows, priceMode, totalAmount]);
 
   const updateRow = (key: string, patch: Partial<ItemRow>) => {
     setRows(prev => prev.map(row => (row.key === key ? { ...row, ...patch } : row)));
@@ -117,7 +125,7 @@ export default function BookingEditScreen() {
       .map(row => ({
         item_type_id: row.item_type_id,
         quantity: parseInt(row.quantity, 10) || 0,
-        rental_value: toNumber(row.rental_value),
+        rental_value: priceMode === 'total' ? 0 : toNumber(row.rental_value),
       }));
     if (apiItems.length === 0) {
       setError(t('addItem'));
@@ -178,6 +186,15 @@ export default function BookingEditScreen() {
         </Card>
 
         <SectionTitle>{t('items')}</SectionTitle>
+        <SegmentedField
+          label={t('pricing')}
+          value={priceMode}
+          options={[
+            { label: t('perItem'), value: 'perItem' },
+            { label: t('total'), value: 'total' },
+          ]}
+          onChange={setPriceMode}
+        />
         {rows.map(row => (
           <Card key={row.key}>
             <SelectField
@@ -187,30 +204,41 @@ export default function BookingEditScreen() {
               options={itemTypes.map(it => ({ label: `${it.name} (${it.quantity})`, value: it.id }))}
               onChange={value => onSelectItemType(row.key, value)}
             />
-            <View style={styles.inlineFields}>
-              <View style={styles.inlineField}>
-                <TextField
-                  label={t('quantity')}
-                  value={row.quantity}
-                  onChangeText={text => updateRow(row.key, { quantity: text })}
-                  keyboardType="number-pad"
-                />
-              </View>
-              <View style={styles.inlineField}>
-                <TextField
-                  label={t('rate')}
-                  value={row.rental_value}
-                  onChangeText={text => updateRow(row.key, { rental_value: text })}
-                  keyboardType="numeric"
-                />
-              </View>
-            </View>
-            <View style={styles.lineTotalRow}>
-              <Text style={styles.muted}>{t('lineTotal')}</Text>
-              <Text style={styles.amount}>
-                {formatMoney(toNumber(row.quantity) * toNumber(row.rental_value))}
-              </Text>
-            </View>
+            {priceMode === 'total' ? (
+              <TextField
+                label={t('quantity')}
+                value={row.quantity}
+                onChangeText={text => updateRow(row.key, { quantity: text })}
+                keyboardType="number-pad"
+              />
+            ) : (
+              <>
+                <View style={styles.inlineFields}>
+                  <View style={styles.inlineField}>
+                    <TextField
+                      label={t('quantity')}
+                      value={row.quantity}
+                      onChangeText={text => updateRow(row.key, { quantity: text })}
+                      keyboardType="number-pad"
+                    />
+                  </View>
+                  <View style={styles.inlineField}>
+                    <TextField
+                      label={t('rate')}
+                      value={row.rental_value}
+                      onChangeText={text => updateRow(row.key, { rental_value: text })}
+                      keyboardType="numeric"
+                    />
+                  </View>
+                </View>
+                <View style={styles.lineTotalRow}>
+                  <Text style={styles.muted}>{t('lineTotal')}</Text>
+                  <Text style={styles.amount}>
+                    {formatMoney(toNumber(row.quantity) * toNumber(row.rental_value))}
+                  </Text>
+                </View>
+              </>
+            )}
             {rows.length > 1 ? (
               <Pressable onPress={() => setRows(prev => prev.filter(r => r.key !== row.key))}>
                 <Text style={styles.remove}>{t('remove')}</Text>
