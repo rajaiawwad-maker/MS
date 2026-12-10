@@ -533,7 +533,7 @@ function emit_security_headers() {
 
     $csp = [
         "default-src 'self'",
-        "script-src 'self' 'nonce-{$nonce}' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com cdnjs.cloudflare.com",
+        "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com cdnjs.cloudflare.com",
         "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com cdnjs.cloudflare.com",
         "img-src 'self' data: https:",
         "font-src 'self' https://cdnjs.cloudflare.com cdnjs.cloudflare.com data:",
