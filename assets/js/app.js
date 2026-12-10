@@ -9,9 +9,14 @@ $(function() {
 
     $('body').on('click', '.confirm-action', function(e) {
         e.preventDefault();
-        var href = $(this).attr('href');
         var msg = $(this).data('confirm') || 'Are you sure?';
-        if (confirm(msg)) { window.location.href = href; }
+        if (!confirm(msg)) { return; }
+        if (this.tagName === 'FORM') {
+            this.submit();
+        } else {
+            var href = $(this).attr('href');
+            if (href) { window.location.href = href; }
+        }
     });
 
     $('body').on('submit', 'form', function() {
