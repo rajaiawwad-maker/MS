@@ -42,6 +42,13 @@ const MONTHS_SHORT: Record<string, string[]> = {
   ],
 };
 
+const PICKER_COLORS = {
+  card: '#2B313B',
+  year: '#F3F4F6',
+  month: '#D1D5DB',
+  accent: '#0B84D8',
+};
+
 const WEEKDAYS: Record<string, string[]> = {
   en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
   ar: ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'],
@@ -448,26 +455,22 @@ export default function DashboardScreen() {
       >
         <Pressable style={styles.pickerBackdrop} onPress={() => setPickerOpen(false)}>
           <Pressable style={styles.pickerCard} onPress={() => {}}>
-            <View style={styles.pickerHeader}>
-              <Text style={styles.pickerTitle}>{t('chooseMonth')}</Text>
-              <Pressable onPress={() => setPickerOpen(false)}>
-                <Text style={styles.pickerClose}>{t('cancel')}</Text>
-              </Pressable>
-            </View>
             <View style={styles.pickerYearRow}>
               <Text style={styles.pickerYear}>{pickerYear}</Text>
               <View style={styles.pickerYearBtns}>
                 <Pressable
                   style={styles.pickerYearBtn}
+                  hitSlop={8}
                   onPress={() => setPickerYear(y => y + 1)}
                 >
-                  <Ionicons name="chevron-up" size={20} color={colors.text} />
+                  <Ionicons name="chevron-up" size={22} color={PICKER_COLORS.month} />
                 </Pressable>
                 <Pressable
                   style={styles.pickerYearBtn}
+                  hitSlop={8}
                   onPress={() => setPickerYear(y => y - 1)}
                 >
-                  <Ionicons name="chevron-down" size={20} color={colors.text} />
+                  <Ionicons name="chevron-down" size={22} color={PICKER_COLORS.month} />
                 </Pressable>
               </View>
             </View>
@@ -478,17 +481,20 @@ export default function DashboardScreen() {
                 return (
                   <Pressable
                     key={name}
-                    style={[styles.pickerMonth, active ? styles.pickerMonthActive : null]}
+                    style={styles.pickerMonthCell}
                     onPress={() => chooseMonth(index)}
                   >
-                    <Text
-                      style={[
-                        styles.pickerMonthText,
-                        active ? styles.pickerMonthTextActive : null,
-                      ]}
-                    >
-                      {name}
-                    </Text>
+                    <View style={[styles.pickerMonth, active ? styles.pickerMonthActive : null]}>
+                      <Text
+                        style={[
+                          styles.pickerMonthText,
+                          active ? styles.pickerMonthTextActive : null,
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {name}
+                      </Text>
+                    </View>
                   </Pressable>
                 );
               })}
@@ -586,41 +592,26 @@ const styles = StyleSheet.create({
   },
   pickerBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    backgroundColor: 'rgba(2, 6, 23, 0.72)',
     justifyContent: 'center',
     padding: spacing.lg,
   },
   pickerCard: {
-    backgroundColor: colors.card,
+    backgroundColor: PICKER_COLORS.card,
     borderRadius: radius.lg,
     padding: spacing.lg,
-  },
-  pickerHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  pickerTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: colors.text,
-  },
-  pickerClose: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.muted,
   },
   pickerYearRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: spacing.md,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.md,
+    paddingHorizontal: spacing.xs,
   },
   pickerYear: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: '700',
-    color: colors.text,
+    color: PICKER_COLORS.year,
   },
   pickerYearBtns: {
     flexDirection: 'row',
@@ -633,24 +624,28 @@ const styles = StyleSheet.create({
   pickerGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    marginTop: spacing.sm,
+  },
+  pickerMonthCell: {
+    width: '25%',
+    padding: 3,
   },
   pickerMonth: {
-    width: '25%',
-    paddingVertical: spacing.md,
+    height: 44,
+    borderRadius: 6,
     alignItems: 'center',
-    borderRadius: radius.sm,
+    justifyContent: 'center',
   },
   pickerMonthActive: {
-    backgroundColor: colors.primary,
+    backgroundColor: PICKER_COLORS.accent,
   },
   pickerMonthText: {
     fontSize: 14,
     fontWeight: '600',
-    color: colors.text,
+    color: PICKER_COLORS.month,
   },
   pickerMonthTextActive: {
     color: colors.white,
+    fontWeight: '700',
   },
   calendarCard: {
     backgroundColor: colors.card,
