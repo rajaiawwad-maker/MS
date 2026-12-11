@@ -23,6 +23,9 @@ import ClientFormScreen from '../screens/ClientFormScreen';
 import InventoryScreen from '../screens/InventoryScreen';
 import CategoryFormScreen from '../screens/CategoryFormScreen';
 import ItemTypeFormScreen from '../screens/ItemTypeFormScreen';
+import ExpensesScreen from '../screens/ExpensesScreen';
+import ExpenseFormScreen from '../screens/ExpenseFormScreen';
+import ExpenseTypeFormScreen from '../screens/ExpenseTypeFormScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tabs = createBottomTabNavigator<TabParamList>();
@@ -53,7 +56,7 @@ function MainTabs() {
           paddingHorizontal: spacing.sm,
           ...shadow.tabBar,
         },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '700', marginTop: 2 },
+        tabBarLabelStyle: { fontSize: 10, fontWeight: '700', marginTop: 2 },
         tabBarShowLabel: true,
         tabBarHideOnKeyboard: true,
       }}
@@ -101,6 +104,18 @@ function MainTabs() {
           title: t('inventory'),
           tabBarIcon: ({ focused }) => (
             <TabIcon name={focused ? 'cube' : 'cube-outline'} focused={focused} />
+          ),
+          tabBarActiveBackgroundColor: colors.primary,
+          tabBarItemStyle: { borderRadius: radius.md, marginHorizontal: 2 },
+        }}
+      />
+      <Tabs.Screen
+        name="Expenses"
+        component={ExpensesScreen}
+        options={{
+          title: t('expenses'),
+          tabBarIcon: ({ focused }) => (
+            <TabIcon name={focused ? 'receipt' : 'receipt-outline'} focused={focused} />
           ),
           tabBarActiveBackgroundColor: colors.primary,
           tabBarItemStyle: { borderRadius: radius.md, marginHorizontal: 2 },
@@ -205,6 +220,16 @@ export default function RootNavigator() {
               name="ItemTypeForm"
               component={ItemTypeFormScreen}
               options={{ title: t('itemTypes') }}
+            />
+            <Stack.Screen
+              name="ExpenseForm"
+              component={ExpenseFormScreen}
+              options={{ title: t('expenses') }}
+            />
+            <Stack.Screen
+              name="ExpenseTypeForm"
+              component={ExpenseTypeFormScreen}
+              options={{ title: t('expenseTypes') }}
             />
             <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: t('settings') }} />
           </>

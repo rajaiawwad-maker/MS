@@ -191,6 +191,29 @@ export interface InventoryItem {
   active: number | boolean;
 }
 
+export interface ExpenseType {
+  id: number;
+  name: string;
+  description?: string | null;
+  active: number | boolean;
+}
+
+export interface Expense {
+  id: number;
+  type_id: number;
+  type_name?: string;
+  date: string;
+  amount: number | string;
+  description?: string | null;
+  payment_method?: string | null;
+  reference?: string | null;
+  booking_id?: number | null;
+  booking_number?: string | null;
+  notes?: string | null;
+  user_name?: string | null;
+  created_at?: string;
+}
+
 export interface ClientStatement {
   summary: {
     booked: number;

@@ -1,4 +1,4 @@
-import type { Category, ItemType } from '../types';
+import type { Category, Expense, ExpenseType, ItemType } from '../types';
 
 export type RootStackParamList = {
   Login: undefined;
@@ -11,6 +11,8 @@ export type RootStackParamList = {
   ClientForm: { id?: number };
   CategoryForm: { category?: Category };
   ItemTypeForm: { itemType?: ItemType };
+  ExpenseForm: { expense?: Expense };
+  ExpenseTypeForm: { expenseType?: ExpenseType };
 };
 
 export type TabParamList = {
@@ -18,5 +20,6 @@ export type TabParamList = {
   Bookings: undefined;
   Clients: undefined;
   Inventory: undefined;
+  Expenses: undefined;
   Settings: undefined;
 };
