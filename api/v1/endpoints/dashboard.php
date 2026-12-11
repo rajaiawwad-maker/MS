@@ -98,6 +98,44 @@ function handle_dashboard_stats($params) {
     $tcStmt->execute([$dateFrom, $dateTo]);
     $topClients = $tcStmt->fetchAll();
 
+    $monthly = [];
+    $anchor = new DateTime('first day of this month');
+    for ($i = 11; $i >= 0; $i--) {
+        $start = (clone $anchor)->modify("-$i months");
+        $mStart = $start->format('Y-m-01');
+        $mEnd = $start->format('Y-m-t');
+
+        $stmt = $conn->prepare("SELECT COUNT(*) as cnt,
+            COALESCE(SUM(CASE WHEN status != 'Canceled' THEN quoted_amount ELSE 0 END),0) as booked,
+            COALESCE(SUM(CASE WHEN status != 'Canceled' THEN dj_rak_amount ELSE 0 END),0) as dj_rak
+            FROM bookings WHERE date_from >= ? AND date_from <= ?");
+        $stmt->execute([$mStart, $mEnd]);
+        $mb = $stmt->fetch();
+
+        $stmt = $conn->prepare("SELECT COALESCE(SUM(p.amount),0) FROM payments p
+            INNER JOIN bookings b ON p.booking_id = b.id
+            WHERE p.payment_date >= ? AND p.payment_date <= ? AND b.status != 'Canceled'");
+        $stmt->execute([$mStart, $mEnd]);
+        $mCollected = (float)$stmt->fetchColumn();
+
+        $stmt = $conn->prepare("SELECT COALESCE(SUM(
+            CASE WHEN b.status != 'Canceled' THEN GREATEST(0, b.quoted_amount -
+                (SELECT COALESCE(SUM(amount),0) FROM payments WHERE booking_id = b.id))
+            ELSE 0 END), 0) as pending FROM bookings b
+            WHERE b.date_from >= ? AND b.date_from <= ?");
+        $stmt->execute([$mStart, $mEnd]);
+        $mPending = (float)$stmt->fetchColumn();
+
+        $monthly[] = [
+            'month' => $start->format('Y-m'),
+            'total_bookings' => (int)$mb['cnt'],
+            'total_quoted' => (float)$mb['booked'],
+            'collected' => $mCollected,
+            'pending_balance' => $mPending,
+            'dj_rak_amount' => (float)$mb['dj_rak'],
+        ];
+    }
+
     $data = [
         'total_bookings' => $totalBookings,
         'total_quoted' => $totalQuoted,
@@ -110,6 +148,7 @@ function handle_dashboard_stats($params) {
         'expenses' => $expenses,
         'collection_pct' => $collectionPct,
         'dj_rak_pct' => $djRakPct,
+        'monthly' => $monthly,
         'item_types' => [
             'total_types' => $totalItemTypes,
             'total_units' => $totalUnits,

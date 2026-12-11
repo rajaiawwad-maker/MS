@@ -238,6 +238,34 @@ export default function DashboardScreen() {
           ))}
         </View>
 
+        <Text style={styles.section}>{t('monthlySummary')}</Text>
+        {(stats?.monthly ?? []).length === 0 ? (
+          <Text style={styles.muted}>{t('noData')}</Text>
+        ) : (
+          stats?.monthly.map(item => {
+            const [yearPart, monthPart] = item.month.split('-');
+            const label = `${MONTHS[lang][Number(monthPart) - 1]} ${yearPart}`;
+            const monthRows = [
+              { label: t('totalBookings'), value: String(item.total_bookings), accent: colors.primary },
+              { label: t('totalQuoted'), value: formatMoney(item.total_quoted), accent: colors.info },
+              { label: t('collected'), value: formatMoney(item.collected), accent: colors.success },
+              { label: t('pending'), value: formatMoney(item.pending_balance), accent: colors.warning },
+              { label: t('djRakAmount'), value: formatMoney(item.dj_rak_amount), accent: colors.dark },
+            ];
+            return (
+              <View key={item.month} style={styles.monthCard}>
+                <Text style={styles.monthTitle}>{label}</Text>
+                {monthRows.map(row => (
+                  <View key={row.label} style={styles.monthRow}>
+                    <Text style={styles.monthLabel}>{row.label}</Text>
+                    <Text style={[styles.monthValue, { color: row.accent }]}>{row.value}</Text>
+                  </View>
+                ))}
+              </View>
+            );
+          })
+        )}
+
         <Text style={styles.section}>{t('schedule')}</Text>
         <View style={styles.calendarCard}>
           <View style={styles.calendarHeader}>
@@ -463,6 +491,34 @@ const styles = StyleSheet.create({
     color: colors.muted,
     marginTop: spacing.lg,
     marginBottom: spacing.sm,
+  },
+  monthCard: {
+    backgroundColor: colors.card,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.md,
+    marginBottom: spacing.sm,
+  },
+  monthTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.text,
+    marginBottom: spacing.xs,
+  },
+  monthRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 2,
+  },
+  monthLabel: {
+    fontSize: 13,
+    color: colors.muted,
+  },
+  monthValue: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   calendarCard: {
     backgroundColor: colors.card,
