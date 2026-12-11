@@ -214,11 +214,11 @@ function handle_reports_expenses($params) {
     }
     $type_id = isset($params['type_id']) ? (int)$params['type_id'] : 0;
     if ($type_id > 0) {
-        $where[] = 'e.type_id = ?';
+        $where[] = 'e.expense_type_id = ?';
         $p[] = $type_id;
     }
     $sql = 'SELECT e.*, et.name as type_name, b.booking_number, u.name as user_name
-        FROM expenses e INNER JOIN expense_types et ON et.id=e.type_id
+        FROM expenses e INNER JOIN expense_types et ON et.id=e.expense_type_id
         LEFT JOIN bookings b ON b.id=e.booking_id
         LEFT JOIN users u ON u.id=e.created_by
         WHERE ' . implode(' AND ', $where) . '
@@ -227,7 +227,7 @@ function handle_reports_expenses($params) {
     $pp = isset($params['per_page']) ? (int)$params['per_page'] : 20;
     $res = api_paginate($sql, $p, $page, $pp);
     $sumSql = 'SELECT COUNT(*) as cnt, COALESCE(SUM(e.amount),0) as total
-        FROM expenses e INNER JOIN expense_types et ON et.id=e.type_id
+        FROM expenses e INNER JOIN expense_types et ON et.id=e.expense_type_id
         WHERE ' . implode(' AND ', $where);
     $stmt = $conn->prepare($sumSql);
     $stmt->execute($p);
@@ -259,11 +259,11 @@ function handle_reports_expenses_csv($params) {
     }
     $type_id = isset($params['type_id']) ? (int)$params['type_id'] : 0;
     if ($type_id > 0) {
-        $where[] = 'e.type_id = ?';
+        $where[] = 'e.expense_type_id = ?';
         $p[] = $type_id;
     }
     $sql = 'SELECT e.*, et.name as type_name, b.booking_number, u.name as user_name
-        FROM expenses e INNER JOIN expense_types et ON et.id=e.type_id
+        FROM expenses e INNER JOIN expense_types et ON et.id=e.expense_type_id
         LEFT JOIN bookings b ON b.id=e.booking_id
         LEFT JOIN users u ON u.id=e.created_by
         WHERE ' . implode(' AND ', $where) . '

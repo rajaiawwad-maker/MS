@@ -66,7 +66,7 @@ function handle_expenses_types_delete($params) {
 
 function handle_expenses_list($params) {
     global $conn;
-    $sql = "SELECT e.*, et.name type_name, b.booking_number, u.name user_name FROM expenses e INNER JOIN expense_types et ON e.type_id = et.id LEFT JOIN bookings b ON e.booking_id=b.id LEFT JOIN users u ON e.created_by=u.id WHERE 1=1";
+    $sql = "SELECT e.*, e.expense_type_id AS type_id, et.name type_name, b.booking_number, u.name user_name FROM expenses e INNER JOIN expense_types et ON e.expense_type_id = et.id LEFT JOIN bookings b ON e.booking_id=b.id LEFT JOIN users u ON e.created_by=u.id WHERE 1=1";
     $p = [];
     $date_from = isset($params['date_from']) ? trim((string)$params['date_from']) : '';
     if ($date_from !== '') {
@@ -80,7 +80,7 @@ function handle_expenses_list($params) {
     }
     $type_id = isset($params['type_id']) ? (int)$params['type_id'] : 0;
     if ($type_id > 0) {
-        $sql .= " AND e.type_id = ?";
+        $sql .= " AND e.expense_type_id = ?";
         $p[] = $type_id;
     }
     $booking_id = isset($params['booking_id']) ? (int)$params['booking_id'] : 0;
@@ -140,13 +140,12 @@ function handle_expenses_create($params) {
     }
     $description = isset($body['description']) ? trim((string)$body['description']) : null;
     $reference = isset($body['reference']) ? trim((string)$body['reference']) : null;
-    $notes = isset($body['notes']) ? trim((string)$body['notes']) : null;
     $user = currentApiUser();
     $uid = $user ? (int)$user['id'] : null;
-    $stmt = $conn->prepare("INSERT INTO expenses (type_id,date,amount,description,payment_method,reference,booking_id,notes,created_by,created_at) VALUES (?,?,?,?,?,?,?,?,?, NOW())");
-    $stmt->execute([$type_id, $date, $amount, $description, $payment_method, $reference, $booking_id, $notes, $uid]);
+    $stmt = $conn->prepare("INSERT INTO expenses (expense_type_id,date,amount,description,payment_method,reference,booking_id,created_by,created_at) VALUES (?,?,?,?,?,?,?,?, NOW())");
+    $stmt->execute([$type_id, $date, $amount, $description, $payment_method, $reference, $booking_id, $uid]);
     $id = (int)$conn->lastInsertId();
-    $stmt = $conn->prepare("SELECT e.*, et.name type_name, b.booking_number, u.name user_name FROM expenses e INNER JOIN expense_types et ON e.type_id = et.id LEFT JOIN bookings b ON e.booking_id=b.id LEFT JOIN users u ON e.created_by=u.id WHERE e.id=?");
+    $stmt = $conn->prepare("SELECT e.*, e.expense_type_id AS type_id, et.name type_name, b.booking_number, u.name user_name FROM expenses e INNER JOIN expense_types et ON e.expense_type_id = et.id LEFT JOIN bookings b ON e.booking_id=b.id LEFT JOIN users u ON e.created_by=u.id WHERE e.id=?");
     $stmt->execute([$id]);
     $row = $stmt->fetch();
     auditLog('expense_created', 'Expense', $id, null, $row);
@@ -164,7 +163,7 @@ function handle_expenses_update($params) {
     }
     $body = api_get_json();
     $errors = [];
-    $type_id = isset($body['type_id']) ? (int)$body['type_id'] : (int)$old['type_id'];
+    $type_id = isset($body['type_id']) ? (int)$body['type_id'] : (int)$old['expense_type_id'];
     $date = isset($body['date']) ? trim((string)$body['date']) : $old['date'];
     $amount = isset($body['amount']) ? (float)$body['amount'] : (float)$old['amount'];
     if (isset($body['date'])) {
@@ -202,10 +201,9 @@ function handle_expenses_update($params) {
     }
     $description = isset($body['description']) ? trim((string)$body['description']) : $old['description'];
     $reference = isset($body['reference']) ? trim((string)$body['reference']) : $old['reference'];
-    $notes = isset($body['notes']) ? trim((string)$body['notes']) : $old['notes'];
-    $stmt = $conn->prepare("UPDATE expenses SET type_id=?, date=?, amount=?, description=?, payment_method=?, reference=?, booking_id=?, notes=? WHERE id=?");
-    $stmt->execute([$type_id, $date, $amount, $description, $payment_method, $reference, $booking_id, $notes, $id]);
-    $stmt = $conn->prepare("SELECT e.*, et.name type_name, b.booking_number, u.name user_name FROM expenses e INNER JOIN expense_types et ON e.type_id = et.id LEFT JOIN bookings b ON e.booking_id=b.id LEFT JOIN users u ON e.created_by=u.id WHERE e.id=?");
+    $stmt = $conn->prepare("UPDATE expenses SET expense_type_id=?, date=?, amount=?, description=?, payment_method=?, reference=?, booking_id=? WHERE id=?");
+    $stmt->execute([$type_id, $date, $amount, $description, $payment_method, $reference, $booking_id, $id]);
+    $stmt = $conn->prepare("SELECT e.*, e.expense_type_id AS type_id, et.name type_name, b.booking_number, u.name user_name FROM expenses e INNER JOIN expense_types et ON e.expense_type_id = et.id LEFT JOIN bookings b ON e.booking_id=b.id LEFT JOIN users u ON e.created_by=u.id WHERE e.id=?");
     $stmt->execute([$id]);
     $row = $stmt->fetch();
     auditLog('expense_updated', 'Expense', $id, $old, $row);
