@@ -104,7 +104,7 @@ const dict: Record<string, Entry> = {
   upcomingBookings: { en: 'Upcoming bookings', ar: 'الحجوزات القادمة' },
   schedule: { en: 'Schedule', ar: 'الجدول' },
   today: { en: 'Today', ar: 'اليوم' },
-  monthlySummary: { en: 'Monthly summary', ar: 'الملخص الشهري' },
+  chooseMonth: { en: 'Choose month', ar: 'اختر الشهر' },
   tomorrow: { en: 'Tomorrow', ar: 'غداً' },
   custom: { en: 'Custom', ar: 'مخصص' },
   thisMonth: { en: 'This month', ar: 'هذا الشهر' },

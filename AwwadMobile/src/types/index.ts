@@ -147,21 +147,11 @@ export interface DashboardStats {
     total_units: number;
     booked_units: number;
   };
-  monthly: DashboardMonthStats[];
   recent: {
     upcoming_bookings: Booking[];
     pending_payments: PendingPaymentRow[];
     top_clients: TopClientRow[];
   };
-}
-
-export interface DashboardMonthStats {
-  month: string;
-  total_bookings: number;
-  total_quoted: number;
-  collected: number;
-  pending_balance: number;
-  dj_rak_amount: number;
 }
 
 export interface Category {

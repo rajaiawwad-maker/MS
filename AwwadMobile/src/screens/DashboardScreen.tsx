@@ -45,7 +45,11 @@ export default function DashboardScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [period, setPeriod] = useState<'month' | 'year'>('month');
+  const [period, setPeriod] = useState<'month' | 'year' | 'pick'>('month');
+  const [pickedMonth, setPickedMonth] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
 
   const [monthCursor, setMonthCursor] = useState(() => {
     const now = new Date();
@@ -70,8 +74,23 @@ export default function DashboardScreen() {
     if (period === 'year') {
       return { from: new Date(now.getFullYear(), 0, 1), to: now };
     }
+    if (period === 'pick') {
+      return {
+        from: new Date(pickedMonth.getFullYear(), pickedMonth.getMonth(), 1),
+        to: new Date(pickedMonth.getFullYear(), pickedMonth.getMonth() + 1, 0),
+      };
+    }
     return { from: new Date(now.getFullYear(), now.getMonth(), 1), to: now };
-  }, [period]);
+  }, [period, pickedMonth]);
+
+  const monthChoices = useMemo(() => {
+    const now = new Date();
+    const list: Date[] = [];
+    for (let i = 0; i < 12; i += 1) {
+      list.push(new Date(now.getFullYear(), now.getMonth() - i, 1));
+    }
+    return list;
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -214,11 +233,39 @@ export default function DashboardScreen() {
         <SegmentedField
           value={period}
           options={[
+            { label: t('chooseMonth'), value: 'pick' },
             { label: t('thisMonth'), value: 'month' },
             { label: t('thisYear'), value: 'year' },
           ]}
           onChange={setPeriod}
         />
+        {period === 'pick' ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.monthPicker}
+            contentContainerStyle={styles.monthPickerContent}
+          >
+            {monthChoices.map(choice => {
+              const active =
+                choice.getFullYear() === pickedMonth.getFullYear() &&
+                choice.getMonth() === pickedMonth.getMonth();
+              return (
+                <Pressable
+                  key={`${choice.getFullYear()}-${choice.getMonth()}`}
+                  onPress={() =>
+                    setPickedMonth(new Date(choice.getFullYear(), choice.getMonth(), 1))
+                  }
+                  style={[styles.monthChip, active ? styles.monthChipActive : null]}
+                >
+                  <Text style={[styles.monthChipText, active ? styles.monthChipTextActive : null]}>
+                    {MONTHS[lang][choice.getMonth()]} {choice.getFullYear()}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        ) : null}
         <Text style={styles.rangeCaption}>
           {formatDate(toApiDate(periodRange.from))} → {formatDate(toApiDate(periodRange.to))}
         </Text>
@@ -237,34 +284,6 @@ export default function DashboardScreen() {
             </View>
           ))}
         </View>
-
-        <Text style={styles.section}>{t('monthlySummary')}</Text>
-        {(stats?.monthly ?? []).length === 0 ? (
-          <Text style={styles.muted}>{t('noData')}</Text>
-        ) : (
-          stats?.monthly.map(item => {
-            const [yearPart, monthPart] = item.month.split('-');
-            const label = `${MONTHS[lang][Number(monthPart) - 1]} ${yearPart}`;
-            const monthRows = [
-              { label: t('totalBookings'), value: String(item.total_bookings), accent: colors.primary },
-              { label: t('totalQuoted'), value: formatMoney(item.total_quoted), accent: colors.info },
-              { label: t('collected'), value: formatMoney(item.collected), accent: colors.success },
-              { label: t('pending'), value: formatMoney(item.pending_balance), accent: colors.warning },
-              { label: t('djRakAmount'), value: formatMoney(item.dj_rak_amount), accent: colors.dark },
-            ];
-            return (
-              <View key={item.month} style={styles.monthCard}>
-                <Text style={styles.monthTitle}>{label}</Text>
-                {monthRows.map(row => (
-                  <View key={row.label} style={styles.monthRow}>
-                    <Text style={styles.monthLabel}>{row.label}</Text>
-                    <Text style={[styles.monthValue, { color: row.accent }]}>{row.value}</Text>
-                  </View>
-                ))}
-              </View>
-            );
-          })
-        )}
 
         <Text style={styles.section}>{t('schedule')}</Text>
         <View style={styles.calendarCard}>
@@ -492,33 +511,32 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
     marginBottom: spacing.sm,
   },
-  monthCard: {
-    backgroundColor: colors.card,
-    borderRadius: radius.md,
+  monthPicker: {
+    marginTop: spacing.sm,
+  },
+  monthPickerContent: {
+    paddingRight: spacing.md,
+  },
+  monthChip: {
+    borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: spacing.md,
-    marginBottom: spacing.sm,
+    backgroundColor: colors.card,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    marginRight: spacing.sm,
   },
-  monthTitle: {
-    fontSize: 14,
-    fontWeight: '700',
+  monthChipActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  monthChipText: {
+    fontSize: 13,
+    fontWeight: '600',
     color: colors.text,
-    marginBottom: spacing.xs,
   },
-  monthRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 2,
-  },
-  monthLabel: {
-    fontSize: 13,
-    color: colors.muted,
-  },
-  monthValue: {
-    fontSize: 13,
-    fontWeight: '700',
+  monthChipTextActive: {
+    color: colors.white,
   },
   calendarCard: {
     backgroundColor: colors.card,
