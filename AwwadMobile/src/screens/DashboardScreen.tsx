@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -8,6 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { api, firstErrorMessage } from '../lib/api';
@@ -32,6 +34,14 @@ const MONTHS: Record<string, string[]> = {
   ],
 };
 
+const MONTHS_SHORT: Record<string, string[]> = {
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  ar: [
+    'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+    'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
+  ],
+};
+
 const WEEKDAYS: Record<string, string[]> = {
   en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
   ar: ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'],
@@ -50,6 +60,8 @@ export default function DashboardScreen() {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
   });
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerYear, setPickerYear] = useState(() => new Date().getFullYear());
 
   const [monthCursor, setMonthCursor] = useState(() => {
     const now = new Date();
@@ -82,15 +94,6 @@ export default function DashboardScreen() {
     }
     return { from: new Date(now.getFullYear(), now.getMonth(), 1), to: now };
   }, [period, pickedMonth]);
-
-  const monthChoices = useMemo(() => {
-    const now = new Date();
-    const list: Date[] = [];
-    for (let i = 0; i < 12; i += 1) {
-      list.push(new Date(now.getFullYear(), now.getMonth() - i, 1));
-    }
-    return list;
-  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -140,6 +143,16 @@ export default function DashboardScreen() {
   const changeMonth = (delta: number) => {
     setMonthCursor(prev => new Date(prev.getFullYear(), prev.getMonth() + delta, 1));
     setSelectedDay(null);
+  };
+
+  const openPicker = () => {
+    setPickerYear(pickedMonth.getFullYear());
+    setPickerOpen(true);
+  };
+
+  const chooseMonth = (index: number) => {
+    setPickedMonth(new Date(pickerYear, index, 1));
+    setPickerOpen(false);
   };
 
   const goToday = () => {
@@ -237,34 +250,20 @@ export default function DashboardScreen() {
             { label: t('thisMonth'), value: 'month' },
             { label: t('thisYear'), value: 'year' },
           ]}
-          onChange={setPeriod}
+          onChange={value => {
+            setPeriod(value);
+            if (value === 'pick') {
+              openPicker();
+            }
+          }}
         />
         {period === 'pick' ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.monthPicker}
-            contentContainerStyle={styles.monthPickerContent}
-          >
-            {monthChoices.map(choice => {
-              const active =
-                choice.getFullYear() === pickedMonth.getFullYear() &&
-                choice.getMonth() === pickedMonth.getMonth();
-              return (
-                <Pressable
-                  key={`${choice.getFullYear()}-${choice.getMonth()}`}
-                  onPress={() =>
-                    setPickedMonth(new Date(choice.getFullYear(), choice.getMonth(), 1))
-                  }
-                  style={[styles.monthChip, active ? styles.monthChipActive : null]}
-                >
-                  <Text style={[styles.monthChipText, active ? styles.monthChipTextActive : null]}>
-                    {MONTHS[lang][choice.getMonth()]} {choice.getFullYear()}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+          <Pressable style={styles.monthSummary} onPress={openPicker}>
+            <Text style={styles.monthSummaryText}>
+              {MONTHS[lang][pickedMonth.getMonth()]} {pickedMonth.getFullYear()}
+            </Text>
+            <Ionicons name="chevron-down" size={16} color={colors.muted} />
+          </Pressable>
         ) : null}
         <Text style={styles.rangeCaption}>
           {formatDate(toApiDate(periodRange.from))} → {formatDate(toApiDate(periodRange.to))}
@@ -440,6 +439,63 @@ export default function DashboardScreen() {
           })
         )}
       </ScrollView>
+
+      <Modal
+        visible={pickerOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPickerOpen(false)}
+      >
+        <Pressable style={styles.pickerBackdrop} onPress={() => setPickerOpen(false)}>
+          <Pressable style={styles.pickerCard} onPress={() => {}}>
+            <View style={styles.pickerHeader}>
+              <Text style={styles.pickerTitle}>{t('chooseMonth')}</Text>
+              <Pressable onPress={() => setPickerOpen(false)}>
+                <Text style={styles.pickerClose}>{t('cancel')}</Text>
+              </Pressable>
+            </View>
+            <View style={styles.pickerYearRow}>
+              <Text style={styles.pickerYear}>{pickerYear}</Text>
+              <View style={styles.pickerYearBtns}>
+                <Pressable
+                  style={styles.pickerYearBtn}
+                  onPress={() => setPickerYear(y => y + 1)}
+                >
+                  <Ionicons name="chevron-up" size={20} color={colors.text} />
+                </Pressable>
+                <Pressable
+                  style={styles.pickerYearBtn}
+                  onPress={() => setPickerYear(y => y - 1)}
+                >
+                  <Ionicons name="chevron-down" size={20} color={colors.text} />
+                </Pressable>
+              </View>
+            </View>
+            <View style={styles.pickerGrid}>
+              {MONTHS_SHORT[lang].map((name, index) => {
+                const active =
+                  pickerYear === pickedMonth.getFullYear() && index === pickedMonth.getMonth();
+                return (
+                  <Pressable
+                    key={name}
+                    style={[styles.pickerMonth, active ? styles.pickerMonthActive : null]}
+                    onPress={() => chooseMonth(index)}
+                  >
+                    <Text
+                      style={[
+                        styles.pickerMonthText,
+                        active ? styles.pickerMonthTextActive : null,
+                      ]}
+                    >
+                      {name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </>
   );
 }
@@ -511,31 +567,89 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
     marginBottom: spacing.sm,
   },
-  monthPicker: {
-    marginTop: spacing.sm,
-  },
-  monthPickerContent: {
-    paddingRight: spacing.md,
-  },
-  monthChip: {
-    borderRadius: radius.pill,
+  monthSummary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.card,
+    borderRadius: radius.md,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    marginRight: spacing.sm,
+    paddingVertical: spacing.sm,
+    marginTop: spacing.sm,
   },
-  monthChipActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  monthChipText: {
-    fontSize: 13,
+  monthSummaryText: {
+    fontSize: 14,
     fontWeight: '600',
     color: colors.text,
   },
-  monthChipTextActive: {
+  pickerBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    justifyContent: 'center',
+    padding: spacing.lg,
+  },
+  pickerCard: {
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+  },
+  pickerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  pickerTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  pickerClose: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.muted,
+  },
+  pickerYearRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: spacing.md,
+    marginBottom: spacing.sm,
+  },
+  pickerYear: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  pickerYearBtns: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  pickerYearBtn: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  pickerGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginTop: spacing.sm,
+  },
+  pickerMonth: {
+    width: '25%',
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+    borderRadius: radius.sm,
+  },
+  pickerMonthActive: {
+    backgroundColor: colors.primary,
+  },
+  pickerMonthText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.text,
+  },
+  pickerMonthTextActive: {
     color: colors.white,
   },
   calendarCard: {
