@@ -16,7 +16,7 @@ import { useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
 import { bookingStatusColor, colors, radius, spacing } from '../theme';
 import type { Booking, DashboardStats } from '../types';
-import { Badge } from '../components/ui';
+import { Badge, SegmentedField } from '../components/ui';
 import type { RootStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
@@ -45,6 +45,7 @@ export default function DashboardScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [period, setPeriod] = useState<'month' | 'year'>('month');
 
   const [monthCursor, setMonthCursor] = useState(() => {
     const now = new Date();
@@ -64,15 +65,26 @@ export default function DashboardScreen() {
     [monthCursor],
   );
 
+  const periodRange = useMemo(() => {
+    const now = new Date();
+    if (period === 'year') {
+      return { from: new Date(now.getFullYear(), 0, 1), to: now };
+    }
+    return { from: new Date(now.getFullYear(), now.getMonth(), 1), to: now };
+  }, [period]);
+
   const load = useCallback(async () => {
     try {
       setError(null);
-      const data = await api.get<DashboardStats>('/dashboard/stats');
+      const data = await api.get<DashboardStats>('/dashboard/stats', {
+        date_from: toApiDate(periodRange.from),
+        date_to: toApiDate(periodRange.to),
+      });
       setStats(data);
     } catch (err) {
       setError(firstErrorMessage(err));
     }
-  }, []);
+  }, [periodRange]);
 
   const loadSchedule = useCallback(async (from: Date, to: Date) => {
     setScheduleLoading(true);
@@ -199,6 +211,18 @@ export default function DashboardScreen() {
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
+        <SegmentedField
+          value={period}
+          options={[
+            { label: t('thisMonth'), value: 'month' },
+            { label: t('thisYear'), value: 'year' },
+          ]}
+          onChange={setPeriod}
+        />
+        <Text style={styles.rangeCaption}>
+          {formatDate(toApiDate(periodRange.from))} → {formatDate(toApiDate(periodRange.to))}
+        </Text>
+
         <View style={styles.kpiGrid}>
           {kpis.map(kpi => (
             <View key={kpi.label} style={styles.kpiCell}>
@@ -392,6 +416,12 @@ const styles = StyleSheet.create({
   muted: {
     color: colors.muted,
     paddingVertical: spacing.sm,
+  },
+  rangeCaption: {
+    fontSize: 12,
+    color: colors.muted,
+    marginTop: spacing.xs,
+    marginBottom: spacing.md,
   },
   retry: {
     color: colors.primary,

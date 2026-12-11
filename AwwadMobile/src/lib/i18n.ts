@@ -92,6 +92,8 @@ const dict: Record<string, Entry> = {
   today: { en: 'Today', ar: 'اليوم' },
   tomorrow: { en: 'Tomorrow', ar: 'غداً' },
   custom: { en: 'Custom', ar: 'مخصص' },
+  thisMonth: { en: 'This month', ar: 'هذا الشهر' },
+  thisYear: { en: 'This year', ar: 'هذا العام' },
   apply: { en: 'Apply', ar: 'تطبيق' },
   noSchedule: { en: 'No bookings for this period', ar: 'لا توجد حجوزات في هذه الفترة' },
   tapDateHint: { en: 'Tap a date to see its bookings', ar: 'اضغط على تاريخ لعرض حجوزاته' },

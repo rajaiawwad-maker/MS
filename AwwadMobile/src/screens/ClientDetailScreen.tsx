@@ -5,6 +5,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { api, firstErrorMessage } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/formatters';
 import { useT } from '../lib/i18n';
+import { hasPermission } from '../lib/store';
 import { bookingStatusColor, colors, paymentStatusColor, radius, spacing } from '../theme';
 import type { Client, ClientStatement } from '../types';
 import { Badge, Button, Card, KeyValue, Screen, SectionTitle } from '../components/ui';
@@ -41,20 +42,33 @@ export default function ClientDetailScreen() {
   const [statement, setStatement] = useState<ClientStatement | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [statementError, setStatementError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const loadClient = useCallback(async () => {
     setError(null);
     try {
-      const [clientData, statementData] = await Promise.all([
-        api.get<Client>(`/clients/${id}`),
-        api.get<ClientStatement>(`/clients/${id}/statement`),
-      ]);
+      const clientData = await api.get<Client>(`/clients/${id}`);
       setClient(clientData);
-      setStatement(statementData);
     } catch (err) {
       setError(firstErrorMessage(err));
     }
   }, [id]);
+
+  const loadStatement = useCallback(async () => {
+    setStatementError(null);
+    try {
+      const statementData = await api.get<ClientStatement>(`/clients/${id}/statement`);
+      setStatement(statementData);
+    } catch (err) {
+      setStatement(null);
+      setStatementError(firstErrorMessage(err));
+    }
+  }, [id]);
+
+  const load = useCallback(
+    () => Promise.all([loadClient(), loadStatement()]),
+    [loadClient, loadStatement],
+  );
 
   useEffect(() => {
     void load().finally(() => setLoading(false));
@@ -102,80 +116,91 @@ export default function ClientDetailScreen() {
         </Card>
 
         <SectionTitle>{t('statement')}</SectionTitle>
-        <View style={styles.summaryRow}>
-          <View style={styles.summaryCell}>
-            <Text style={styles.summaryValue}>{formatMoney(summary?.booked)}</Text>
-            <Text style={styles.summaryLabel}>{t('totalQuoted')}</Text>
-          </View>
-          <View style={styles.summaryCell}>
-            <Text style={[styles.summaryValue, { color: colors.success }]}>
-              {formatMoney(summary?.collected)}
-            </Text>
-            <Text style={styles.summaryLabel}>{t('collected')}</Text>
-          </View>
-          <View style={styles.summaryCell}>
-            <Text style={[styles.summaryValue, { color: colors.danger }]}>
-              {formatMoney(summary?.pending)}
-            </Text>
-            <Text style={styles.summaryLabel}>{t('pending')}</Text>
-          </View>
-        </View>
-
-        <SectionTitle>{t('recentBookings')}</SectionTitle>
-        <Card>
-          {(statement?.recent_bookings ?? []).length === 0 ? (
-            <Text style={styles.muted}>{t('noBookings')}</Text>
-          ) : (
-            statement?.recent_bookings.map(booking => {
-              const payLabel = paymentStatusLabel(t, booking.payment_status);
-              return (
-                <Pressable
-                  key={booking.id}
-                  style={styles.row}
-                  onPress={() => navigation.navigate('BookingDetail', { id: booking.id })}
-                >
-                  <View style={styles.rowMain}>
-                    <Text style={styles.rowTitle}>{booking.booking_number}</Text>
-                    <Text style={styles.muted}>{formatDate(booking.date_from)}</Text>
-                    {payLabel ? (
-                      <View style={styles.payBadge}>
-                        <Badge label={payLabel} color={paymentStatusColor(booking.payment_status)} />
-                      </View>
-                    ) : null}
-                  </View>
-                  <View style={styles.rowRight}>
-                    <Badge label={booking.status} color={bookingStatusColor(booking.status)} />
-                    <Text style={styles.amount}>{formatMoney(booking.quoted_amount)}</Text>
-                  </View>
-                  <Text style={styles.chevron}>›</Text>
-                </Pressable>
-              );
-            })
-          )}
-        </Card>
-
-        <SectionTitle>{t('recentPayments')}</SectionTitle>
-        <Card>
-          {(statement?.recent_payments ?? []).length === 0 ? (
-            <Text style={styles.muted}>{t('noData')}</Text>
-          ) : (
-            statement?.recent_payments.map(payment => (
-              <View key={payment.id} style={styles.row}>
-                <View style={styles.rowMain}>
-                  <Text style={styles.rowTitle}>{payment.payment_method ?? 'Payment'}</Text>
-                  <Text style={styles.muted}>{formatDate(payment.payment_date)}</Text>
-                </View>
-                <Text style={styles.amount}>{formatMoney(payment.amount)}</Text>
+        {statementError ? (
+          <Text style={styles.muted}>{statementError}</Text>
+        ) : (
+          <>
+            <View style={styles.summaryRow}>
+              <View style={styles.summaryCell}>
+                <Text style={styles.summaryValue}>{formatMoney(summary?.booked)}</Text>
+                <Text style={styles.summaryLabel}>{t('totalQuoted')}</Text>
               </View>
-            ))
-          )}
-        </Card>
+              <View style={styles.summaryCell}>
+                <Text style={[styles.summaryValue, { color: colors.success }]}>
+                  {formatMoney(summary?.collected)}
+                </Text>
+                <Text style={styles.summaryLabel}>{t('collected')}</Text>
+              </View>
+              <View style={styles.summaryCell}>
+                <Text style={[styles.summaryValue, { color: colors.danger }]}>
+                  {formatMoney(summary?.pending)}
+                </Text>
+                <Text style={styles.summaryLabel}>{t('pending')}</Text>
+              </View>
+            </View>
 
-        <Button
-          title={t('edit')}
-          onPress={() => navigation.navigate('ClientForm', { id })}
-          style={styles.edit}
-        />
+            <SectionTitle>{t('recentBookings')}</SectionTitle>
+            <Card>
+              {(statement?.recent_bookings ?? []).length === 0 ? (
+                <Text style={styles.muted}>{t('noBookings')}</Text>
+              ) : (
+                statement?.recent_bookings.map(booking => {
+                  const payLabel = paymentStatusLabel(t, booking.payment_status);
+                  return (
+                    <Pressable
+                      key={booking.id}
+                      style={styles.row}
+                      onPress={() => navigation.navigate('BookingDetail', { id: booking.id })}
+                    >
+                      <View style={styles.rowMain}>
+                        <Text style={styles.rowTitle}>{booking.booking_number}</Text>
+                        <Text style={styles.muted}>{formatDate(booking.date_from)}</Text>
+                        {payLabel ? (
+                          <View style={styles.payBadge}>
+                            <Badge
+                              label={payLabel}
+                              color={paymentStatusColor(booking.payment_status)}
+                            />
+                          </View>
+                        ) : null}
+                      </View>
+                      <View style={styles.rowRight}>
+                        <Badge label={booking.status} color={bookingStatusColor(booking.status)} />
+                        <Text style={styles.amount}>{formatMoney(booking.quoted_amount)}</Text>
+                      </View>
+                      <Text style={styles.chevron}>›</Text>
+                    </Pressable>
+                  );
+                })
+              )}
+            </Card>
+
+            <SectionTitle>{t('recentPayments')}</SectionTitle>
+            <Card>
+              {(statement?.recent_payments ?? []).length === 0 ? (
+                <Text style={styles.muted}>{t('noData')}</Text>
+              ) : (
+                statement?.recent_payments.map(payment => (
+                  <View key={payment.id} style={styles.row}>
+                    <View style={styles.rowMain}>
+                      <Text style={styles.rowTitle}>{payment.payment_method ?? 'Payment'}</Text>
+                      <Text style={styles.muted}>{formatDate(payment.payment_date)}</Text>
+                    </View>
+                    <Text style={styles.amount}>{formatMoney(payment.amount)}</Text>
+                  </View>
+                ))
+              )}
+            </Card>
+          </>
+        )}
+
+        {hasPermission('manage_clients') ? (
+          <Button
+            title={t('edit')}
+            onPress={() => navigation.navigate('ClientForm', { id })}
+            style={styles.edit}
+          />
+        ) : null}
       </ScrollView>
     </Screen>
   );
