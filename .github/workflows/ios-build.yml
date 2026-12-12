@@ -1,0 +1,94 @@
+name: iOS Build (unsigned .ipa)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'AwwadMobile/ios/**'
+      - 'AwwadMobile/src/**'
+      - 'AwwadMobile/App.tsx'
+      - 'AwwadMobile/index.js'
+      - 'AwwadMobile/app.json'
+      - 'AwwadMobile/package.json'
+      - 'AwwadMobile/package-lock.json'
+      - 'AwwadMobile/Gemfile'
+      - '.github/workflows/ios-build.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ios:
+    name: Build unsigned iOS .ipa
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: AwwadMobile
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select latest stable Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Show toolchain versions
+        run: |
+          xcodebuild -version
+          node -v || true
+          ruby -v
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: AwwadMobile/package-lock.json
+
+      - name: Install JS dependencies
+        run: npm ci
+
+      - name: Install CocoaPods (Ruby gems)
+        working-directory: AwwadMobile/ios
+        run: bundle install
+
+      - name: Install CocoaPods pods
+        working-directory: AwwadMobile/ios
+        run: bundle exec pod install
+
+      - name: Build archive (unsigned)
+        working-directory: AwwadMobile/ios
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -workspace AwwadMobile.xcworkspace \
+            -scheme AwwadMobile \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/AwwadMobile.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            archive | xcpretty || true
+          test -d "$RUNNER_TEMP/AwwadMobile.xcarchive"
+
+      - name: Package unsigned .ipa
+        run: |
+          cd "$RUNNER_TEMP"
+          rm -rf Payload AwwadMobile-unsigned.ipa
+          mkdir -p Payload
+          cp -R "AwwadMobile.xcarchive/Products/Applications/AwwadMobile.app" Payload/
+          zip -qry AwwadMobile-unsigned.ipa Payload
+          ls -lh AwwadMobile-unsigned.ipa
+
+      - name: Upload .ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AwwadMobile-ios-unsigned
+          path: ${{ runner.temp }}/AwwadMobile-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
