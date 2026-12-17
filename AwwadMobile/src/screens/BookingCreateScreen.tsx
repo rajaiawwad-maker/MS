@@ -46,6 +46,7 @@ export default function BookingCreateScreen() {
   const [priceMode, setPriceMode] = useState<PriceMode>('perItem');
   const [totalAmount, setTotalAmount] = useState('');
   const [djRakAmount, setDjRakAmount] = useState('');
+  const [internalNotes, setInternalNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -116,6 +117,7 @@ export default function BookingCreateScreen() {
         quoted_amount: quotedTotal,
         dj_rak_amount: toNumber(djRakAmount),
         status,
+        internal_notes: internalNotes.trim() || null,
         items: apiItems,
       });
       navigation.replace('BookingDetail', { id: created.id });
@@ -154,6 +156,13 @@ export default function BookingCreateScreen() {
             value={status}
             options={STATUSES.map(s => ({ label: s, value: s }))}
             onChange={setStatus}
+          />
+          <TextField
+            label={t('notes')}
+            value={internalNotes}
+            onChangeText={setInternalNotes}
+            multiline
+            autoCapitalize="sentences"
           />
         </Card>
 

@@ -249,6 +249,9 @@ export default function BookingDetailScreen() {
           <KeyValue label={t('dateFrom')} value={formatDate(booking.date_from)} />
           <KeyValue label={t('dateTo')} value={formatDate(booking.date_to)} />
           {booking.location ? <KeyValue label={t('location')} value={booking.location} /> : null}
+          {booking.internal_notes ? (
+            <KeyValue label={t('notes')} value={booking.internal_notes} />
+          ) : null}
         </Card>
 
         <Card>
