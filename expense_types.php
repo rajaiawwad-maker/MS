@@ -7,7 +7,6 @@ $active_nav = 'expenses';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     validate_csrf();
-    enforceRequiredFields('expense_types', $_POST);
     $action = $_POST['action'] ?? ''; $id = (int)($_POST['id'] ?? 0);
     $name = trim($_POST['name'] ?? ''); $fv = (float)($_POST['fixed_value'] ?? 0);
     $desc = trim($_POST['description'] ?? ''); $active = isset($_POST['active']) ? 1 : 0;

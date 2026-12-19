@@ -49,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         auditLog('create', 'Client', $clientId, null, ['name' => $newClientName, 'phone' => $newClientPhone]);
     }
 
-    if ($clientId === 0 || !$dateFrom || !empty(requiredFieldViolations('booking_form', $_POST))) {
+    if ($clientId === 0 || !$dateFrom) {
         setFlash('error', t('msg.fill_required_fields'));
         $refresh = true;
     }

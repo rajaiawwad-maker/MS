@@ -242,7 +242,7 @@ enforce_session_timeout();
                             $stmt = $conn->query("SHOW TABLES");
                             $tables = $stmt->fetchAll(PDO::FETCH_COLUMN);
                         } catch (Exception $e) {}
-                        $tablesNeeded = ['roles','permissions','role_permissions','users','categories','item_types','inventory_items','clients','expense_types','bookings','booking_items','payments','expenses','audit_logs','system_settings','field_rules'];
+                        $tablesNeeded = ['roles','permissions','role_permissions','users','categories','item_types','inventory_items','clients','expense_types','bookings','booking_items','payments','expenses','audit_logs','system_settings'];
                         $missing = array_diff($tablesNeeded, $tables);
                     ?>
                         <h3 class="mb-4"><i class="fas fa-table text-info mr-2"></i>Install Database Schema</h3>

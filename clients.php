@@ -27,7 +27,6 @@ $clients = $stmt->fetchAll();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && hasPermission('manage_clients')) {
     validate_csrf();
-    enforceRequiredFields('clients', $_POST);
     $action = $_POST['action'] ?? '';
     $id = (int)($_POST['id'] ?? 0);
     $name = trim($_POST['name'] ?? '');

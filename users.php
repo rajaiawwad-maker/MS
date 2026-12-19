@@ -8,7 +8,6 @@ $active_nav = 'users';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     validate_csrf();
-    enforceRequiredFields('users', $_POST);
     $action = $_POST['action'] ?? '';
     $id = (int)($_POST['id'] ?? 0);
     $name = trim($_POST['name'] ?? '');
