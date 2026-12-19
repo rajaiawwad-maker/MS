@@ -1021,4 +1021,117 @@ return [
     'pay.no_payments'       => 'لا توجد مدفوعات — قم بتعديل الفلاتر أو سجل أول دفعة.',
     'pay.select_booking_ph' => 'ابحث واختر حجزاً...',
     'pay.balance_after'     => 'الرصيد بعد الدفعة',
+
+    // ====== PAGE TITLES (SUB) — أُضيفت لاحقًا ======
+    'title.categories_sub'            => 'فئات المعدات',
+    'title.item_types_sub'            => 'أصناف الإيجار والكميات',
+    'title.inventory_items_sub'       => 'تتبع الأصول الفردية',
+    'title.expense_types_sub'         => 'فئات المصروفات',
+
+    // ====== CLIENTS ======
+    'c.new_client'                    => 'عميل جديد',
+    'c.search_placeholder'            => 'ابحث بالاسم أو الهاتف أو البريد...',
+    'c.all_statuses'                  => 'كل الحالات',
+    'c.primary_phone'                 => 'الهاتف الأساسي',
+    'c.alt_phone'                     => 'هاتف بديل',
+    'c.name_phone_required'           => 'الاسم والهاتف مطلوبان',
+    'c.deactivated'                   => 'تم تعطيل العميل.',
+    'c.no_clients'                    => 'لا يوجد عملاء',
+
+    // ====== INVENTORY ======
+    'inv.cat_new'                     => 'فئة جديدة',
+    'inv.deactivated'                 => 'معطّل',
+    'inv.it_new'                      => 'نوع صنف جديد',
+    'inv.filter_by_category'          => 'تصفية حسب الفئة',
+    'inv.cat_name_required'           => 'الفئة والاسم مطلوبان',
+    'inv.item_type_required'          => 'نوع الصنف مطلوب',
+    'inv.ii_new_asset'                => 'أصل جديد',
+    'inv.ii_asset_code'               => 'رمز الأصل',
+    'inv.ii_location'                 => 'الموقع',
+    'inv.ii_item_type'                => 'نوع الصنف',
+    'inv.ii_retire_confirm'           => 'هل تريد تعليم هذا الأصل كمتقاعد؟',
+    'inv.ii_retired'                  => 'تم التعليم كمتقاعد',
+    'inv.ii_status_available'         => 'متاح',
+    'inv.ii_status_booked'            => 'محجوز',
+    'inv.ii_status_out_event'         => 'خارج للحدث',
+    'inv.ii_status_retired'           => 'متقاعد',
+
+    // ====== TABLE HEADERS ======
+    'th.bookings'                     => 'الحجوزات',
+    'th.total_value'                  => 'القيمة الإجمالية',
+    'th.total_paid'                   => 'إجمالي المدفوع',
+    'th.balance'                      => 'الرصيد',
+    'th.item_types'                   => 'أنواع الأصناف',
+    'th.default_rate'                 => 'السعر الافتراضي',
+    'th.booked_today'                 => 'محجوز اليوم',
+    'th.asset_code'                   => 'رمز الأصل',
+    'th.category_item'                => 'الفئة / الصنف',
+    'th.payment_method'               => 'الطريقة',
+    'th.fixed_value'                  => 'القيمة الثابتة',
+    'th.usages'                       => 'عدد الاستخدامات',
+    'th.user_name'                    => 'الاسم',
+    'th.last_login'                   => 'آخر دخول',
+    'th.users_count'                  => 'المستخدمون',
+
+    // ====== EXPENSES ======
+    'exp.record_btn'                  => 'تسجيل مصروف',
+    'exp.record_expense_title'        => 'تسجيل مصروف',
+    'exp.all_types'                   => 'كل الأنواع',
+    'exp.total_label'                 => 'الإجمالي:',
+    'exp.no_expenses'                 => 'لا توجد مصروفات',
+    'exp.related_booking'             => 'الحجز المرتبط',
+    'exp.type_amount_required'        => 'النوع والمبلغ مطلوبان',
+    'exp.recorded'                    => 'تم تسجيل المصروف',
+    'exp.type_new'                    => 'نوع جديد',
+    'exp.fixed_default_value'         => 'القيمة الافتراضية الثابتة',
+    'exp.name_required'               => 'الاسم مطلوب',
+    'exp.cheque'                      => 'شيك',
+    'exp.mada'                        => 'مدى',
+
+    // ====== USERS ======
+    'u.phone'                         => 'الهاتف',
+    'u.new_user'                      => 'مستخدم جديد',
+    'u.no_users'                      => 'لا يوجد مستخدمون',
+    'u.roles_overview'                => 'نظرة عامة على الأدوار',
+    'u.password_keep_hint'            => 'اتركه فارغًا للإبقاء على كلمة المرور الحالية',
+    'u.password_optional'             => 'كلمة المرور (اختياري)',
+    'u.create_required'               => 'الاسم واسم المستخدم وكلمة المرور والدور مطلوبة.',
+    'u.update_required'               => 'الاسم واسم المستخدم والدور مطلوبة.',
+    'u.deactivated'                   => 'تم تعطيل المستخدم',
+    'u.deactivate_confirm'            => 'هل تريد تعطيل هذا المستخدم؟',
+
+    // ====== PROFILE ======
+    'profile.info_title'              => 'معلومات الملف الشخصي',
+    'profile.last_login'              => 'آخر دخول',
+    'profile.new_password_hint'       => 'كلمة مرور جديدة (8 أحرف على الأقل)',
+    'profile.name_username_required'  => 'الاسم واسم المستخدم مطلوبان',
+
+    // ====== BUTTONS ======
+    'btn.update_profile'              => 'تحديث الملف الشخصي',
+    'btn.change_password'             => 'تغيير كلمة المرور',
+
+    // ====== SETTINGS ======
+    's.company_info'                  => 'معلومات الشركة',
+    's.regional_format'               => 'الإعدادات الإقليمية والتنسيق',
+    's.whatsapp_settings'             => 'إعدادات واتساب',
+    's.currency_code'                 => 'رمز العملة',
+
+    // ====== AUDIT LOG ======
+    'audit.search_placeholder'        => 'بحث...',
+    'audit.no_records'                => 'لا توجد سجلات',
+
+    // ====== GLOBAL SEARCH ======
+    'search.enter_term'               => 'أدخل كلمة البحث',
+    'search.hint'                     => 'ابحث عن الحجوزات أو العملاء أو قطع المخزون',
+    'search.no_bookings'              => 'لا توجد حجوزات',
+    'search.no_clients'               => 'لا يوجد عملاء',
+    'search.no_items'                 => 'لا توجد أصناف',
+    'search.qty_units'                => 'الكمية: %d وحدة',
+
+    // ====== COMMON ======
+    'common.never'                    => 'أبدًا',
+    'common.none'                     => 'لا شيء',
+
+    // ====== ERRORS ======
+    'err.field_required'              => '%s مطلوب',
 ];

@@ -691,6 +691,11 @@ return [
     'th.users_count'           => 'Users',
     'th.datetime'              => 'Date/Time',
     'th.record_id'             => 'Record ID',
+    'th.event_date'            => 'Event Date',
+    'th.payment_status'        => 'Payment Status',
+    'th.booking_status'        => 'Booking Status',
+    'th.equipment'             => 'Equipment',
+    'th.row_number'            => '#',
 
     // ====== EXPENSES ADDITIONAL ======
     'exp.record_btn'           => 'Record Expense',
@@ -728,6 +733,9 @@ return [
     // ====== BUTTONS ADDITIONAL ======
     'btn.update_profile'       => 'Update Profile',
     'btn.change_password'      => 'Change Password',
+    'btn.export_csv'           => 'Export CSV',
+    'btn.filter'               => 'Filter',
+    'btn.reset'                => 'Reset',
 
     // ====== SETTINGS ADDITIONAL ======
     's.company_info'           => 'Company Information',
