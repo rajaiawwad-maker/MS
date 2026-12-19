@@ -681,6 +681,13 @@ $(function() {
     // If Quoted Amount is edited manually, recalc won't overwrite it (see logic inside recalc()).
     $('#djRakAmount').on('input change', recalc);
 
+    // 1c) Amount fields: select the existing value (e.g. "0.00") on focus so the
+    // user can type straight over it instead of appending to the leading zero.
+    $('#quotedAmount, #djRakAmount').on('focus', function() {
+        var el = this;
+        setTimeout(function() { try { el.select(); } catch (e) {} }, 0);
+    });
+
     // 2) Item checkbox click handler
     $('#equipmentContainer').on('change', '.eq-item-check', function() {
         var itId = $(this).data('item');
@@ -764,7 +771,17 @@ $(function() {
         checkItemAvail(itId);
     });
 
-    // 5) Date changes → re-check availability of all checked items
+    // 5) Date changes → re-check availability of all checked items.
+    //    "Event Date To" always mirrors "Event Date From", unless the user has changed the To date manually.
+    var dateToManuallyEdited = false;
+    $('#dateTo').on('change', function() { dateToManuallyEdited = true; });
+    $('#dateFrom').on('change', function() {
+        if (dateToManuallyEdited) return;
+        var val = $(this).val();
+        $('#dateTo').val(val);
+        var fp = $('#dateTo')[0] && $('#dateTo')[0]._flatpickr;
+        if (fp) fp.setDate(val, false);
+    });
     $('#dateFrom, #dateTo').on('change', function() {
         var df = parseDmY($('#dateFrom').val());
         var dt = parseDmY($('#dateTo').val());

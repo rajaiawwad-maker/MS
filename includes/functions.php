@@ -114,7 +114,9 @@ function generateToken($length = 32) {
 
 function generateBookingNumber() {
     global $conn;
-    $prefix = defined('BOOKING_PREFIX') ? BOOKING_PREFIX : 'BK';
+    $default = defined('BOOKING_PREFIX') ? BOOKING_PREFIX : 'BK';
+    $prefix = getSetting('booking_prefix', $default);
+    if ($prefix === '') $prefix = $default;
     $year = date('Y');
     $month = date('m');
     $sql = "SELECT MAX(CAST(SUBSTRING(booking_number, LENGTH(?) + 7) AS UNSIGNED)) as max_num
