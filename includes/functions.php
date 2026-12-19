@@ -164,6 +164,31 @@ function currentFormPage() {
     return $base !== '' ? preg_replace('/\.php$/i', '', $base) : '';
 }
 
+/** Ensure the field_rules table exists (self-heal for installs that predate the feature). */
+function ensureFieldRulesTable() {
+    global $conn;
+    static $ok = null;
+    if ($ok !== null) return $ok;
+    if (!$conn) return $ok = false;
+    try {
+        $conn->exec("CREATE TABLE IF NOT EXISTS `field_rules` (
+            `id` INT(11) NOT NULL AUTO_INCREMENT,
+            `page` VARCHAR(64) NOT NULL,
+            `field_name` VARCHAR(150) NOT NULL,
+            `is_required` TINYINT(1) NOT NULL DEFAULT 0,
+            `updated_by` INT(11) DEFAULT NULL,
+            `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `field_rules_page_field` (`page`, `field_name`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        $ok = true;
+    } catch (Throwable $e) {
+        $ok = false;
+    }
+    return $ok;
+}
+
 /** All field rules for a page as [field_name => is_required(bool)]. Cached per request. */
 function fieldRules($page) {
     global $conn;
@@ -171,6 +196,7 @@ function fieldRules($page) {
     if (array_key_exists($page, $cache)) return $cache[$page];
     $cache[$page] = [];
     if ($conn) {
+        ensureFieldRulesTable();
         try {
             $stmt = $conn->prepare("SELECT field_name, is_required FROM field_rules WHERE page = ?");
             $stmt->execute([$page]);

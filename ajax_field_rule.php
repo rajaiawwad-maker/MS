@@ -27,15 +27,24 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     }
     $required = !empty($_POST['required']) ? 1 : 0;
 
+    ensureFieldRulesTable();
     try {
         $stmt = $conn->prepare("INSERT INTO field_rules (page, field_name, is_required, updated_by)
             VALUES (?,?,?,?)
             ON DUPLICATE KEY UPDATE is_required = VALUES(is_required), updated_by = VALUES(updated_by), updated_at = NOW()");
         $stmt->execute([$page, $field, $required, $_SESSION['user_id'] ?? null]);
-        auditLog('update', 'FieldRule', null, null, ['page' => $page, 'field' => $field, 'required' => $required]);
         $out = ['ok' => true, 'required' => (bool)$required];
-    } catch (Exception $e) {
+    } catch (Throwable $e) {
+        error_log('ajax_field_rule save failed: ' . $e->getMessage());
         $out['error'] = 'save_failed';
+    }
+    // Audit logging must never turn a successful save into an error response.
+    if (!empty($out['ok'])) {
+        try {
+            auditLog('update', 'FieldRule', null, null, ['page' => $page, 'field' => $field, 'required' => $required]);
+        } catch (Throwable $e) {
+            error_log('ajax_field_rule audit failed: ' . $e->getMessage());
+        }
     }
     echo json_encode($out);
     exit;
