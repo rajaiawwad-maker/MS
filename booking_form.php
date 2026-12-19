@@ -24,6 +24,8 @@ if ($editing) {
 $page_title = $editing ? t('title.booking_edit') : t('title.booking_new');
 $active_nav = 'bookings';
 
+ensure_clients_serial_no_column();
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     validate_csrf();
     $clientId = (int)($_POST['client_id'] ?? 0);
@@ -43,8 +45,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $newClientName = trim($_POST['new_client_name'] ?? '');
     $newClientPhone = trim($_POST['new_client_phone'] ?? '');
     if ($clientId === 0 && $newClientName !== '' && $newClientPhone !== '') {
-        $stmt = $conn->prepare("INSERT INTO clients (name, phone, created_at) VALUES (?,?,NOW())");
-        $stmt->execute([$newClientName, $newClientPhone]);
+        $stmt = $conn->prepare("INSERT INTO clients (serial_no, name, phone, created_at) VALUES (?,?,?,NOW())");
+        $stmt->execute([next_client_serial(), $newClientName, $newClientPhone]);
         $clientId = $conn->lastInsertId();
         auditLog('create', 'Client', $clientId, null, ['name' => $newClientName, 'phone' => $newClientPhone]);
     }
@@ -136,7 +138,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $categories = $conn->query("SELECT * FROM categories WHERE active=1 ORDER BY name")->fetchAll();
-$clients = $conn->query("SELECT id, name, phone FROM clients WHERE active=1 ORDER BY name")->fetchAll();
+$clients = $conn->query("SELECT id, name, phone, serial_no FROM clients WHERE active=1 ORDER BY name")->fetchAll();
 
 include SITE_PATH . '/includes/header.php';
 echo flashMessages();
@@ -162,18 +164,22 @@ echo flashMessages();
                     <div class="col-md-12 mb-3">
                         <label class="font-weight-semibold"><?= t('bk.client_label') ?> <span class="text-danger">*</span></label>
                         <div class="row">
-                            <div class="col-md-8 col-sm-12 mb-2">
+                            <div class="col-md-5 col-sm-12 mb-2">
                                 <select name="client_id" id="clientId" class="form-control select2">
                                     <option value=""><?= t('field.client_select') ?></option>
                                     <?php foreach ($clients as $c): ?>
-                                        <option value="<?= $c['id'] ?>" data-phone="<?= e($c['phone']) ?>"
+                                        <option value="<?= $c['id'] ?>" data-phone="<?= e($c['phone']) ?>" data-serial="<?= e($c['serial_no'] ?? '') ?>"
                                             <?= ($booking && $booking['client_id'] == $c['id']) ? 'selected' : '' ?>>
-                                            <?= e($c['name']) ?> (<?= e($c['phone']) ?>)
+                                            <?= e($c['name']) ?> (<?= e($c['phone']) ?>)<?= !empty($c['serial_no']) ? ' — #'.e($c['serial_no']) : '' ?>
                                         </option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
-                            <div class="col-md-4 col-sm-12 mb-2"><button type="button" class="btn btn-outline-secondary btn-block" data-toggle="collapse" data-target="#newClientCollapse"><i class="fas fa-user-plus"></i> <?= t('bk.client_new') ?></button></div>
+                            <div class="col-md-3 col-sm-6 mb-2">
+                                <input type="text" id="clientSerialLookup" class="form-control" maxlength="3" inputmode="numeric"
+                                    placeholder="<?= te('bk.client_serial_ph') ?>" autocomplete="off">
+                            </div>
+                            <div class="col-md-4 col-sm-6 mb-2"><button type="button" class="btn btn-outline-secondary btn-block" data-toggle="collapse" data-target="#newClientCollapse"><i class="fas fa-user-plus"></i> <?= t('bk.client_new') ?></button></div>
                         </div>
                         <div class="collapse mt-3" id="newClientCollapse">
                             <div class="card card-body bg-light">
@@ -787,6 +793,24 @@ $(function() {
         var dt = parseDmY($('#dateTo').val());
         if (df && dt && dt < df) { $('#dateTo').val($('#dateFrom').val()); }
         checkAllAvail();
+    });
+
+    // 5b) Client serial lookup — typing a client's 3-digit serial selects that client in the dropdown.
+    $('#clientSerialLookup').on('input', function() {
+        var raw = ($(this).val() || '').replace(/\D/g, '');
+        $(this).removeClass('is-invalid');
+        if (raw === '') return;
+        var padded = ('000' + raw).slice(-3);
+        var matchVal = null;
+        $('#clientId option').each(function() {
+            var s = ($(this).data('serial') || '') + '';
+            if (s !== '' && (s === padded || s === raw)) { matchVal = $(this).val(); return false; }
+        });
+        if (matchVal !== null) {
+            $('#clientId').val(matchVal).trigger('change');
+        } else if (raw.length >= 3) {
+            $(this).addClass('is-invalid');
+        }
     });
 
     // 6) Form submit → client OR-rule validation from earlier

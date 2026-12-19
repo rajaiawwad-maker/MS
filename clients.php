@@ -7,12 +7,13 @@ $page_title = t('title.clients_list');
 $active_nav = 'clients';
 
 ensure_clients_country_code_column();
+ensure_clients_serial_no_column();
 
 $search = trim($_GET['q'] ?? '');
 $where = ['1=1']; $params = [];
 if ($search !== '') {
-    $where[] = "(name LIKE ? OR phone LIKE ? OR alt_phone LIKE ? OR email LIKE ? OR notes LIKE ?)";
-    $s = "%$search%"; $params = [$s,$s,$s,$s,$s];
+    $where[] = "(serial_no LIKE ? OR name LIKE ? OR phone LIKE ? OR alt_phone LIKE ? OR email LIKE ? OR notes LIKE ?)";
+    $s = "%$search%"; $params = [$s,$s,$s,$s,$s,$s];
 }
 if (isset($_GET['active']) && $_GET['active'] !== '') {
     $where[] = "active = ?"; $params[] = (int)$_GET['active'];
@@ -37,15 +38,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && hasPermission('manage_clients')) {
     $address = trim($_POST['address'] ?? '');
     $notes = trim($_POST['notes'] ?? '');
     $active = isset($_POST['active']) ? 1 : 0;
+    $serial = trim($_POST['serial_no'] ?? '');
+    if ($serial !== '' && !preg_match('/^\d{1,3}$/', $serial)) {
+        setFlash('error', t('c.serial_invalid'));
+        redirect(SITE_URL . '/clients.php');
+    }
+    if ($serial !== '') $serial = str_pad($serial, 3, '0', STR_PAD_LEFT);
     if ($action === 'create') {
-        $stmt = $conn->prepare("INSERT INTO clients (name, phone, alt_phone, email, address, notes, active) VALUES (?,?,?,?,?,?,?)");
-        $stmt->execute([$name, $phone, $alt, $email, $address, $notes, $active]);
+        if ($serial === '') $serial = next_client_serial();
+        if ($serial === '') { setFlash('error', t('c.serial_invalid')); redirect(SITE_URL . '/clients.php'); }
+        $chk = $conn->prepare("SELECT COUNT(*) FROM clients WHERE serial_no = ?"); $chk->execute([$serial]);
+        if ($chk->fetchColumn()) { setFlash('error', t('c.serial_taken')); redirect(SITE_URL . '/clients.php'); }
+        $stmt = $conn->prepare("INSERT INTO clients (serial_no, name, phone, alt_phone, email, address, notes, active) VALUES (?,?,?,?,?,?,?,?)");
+        $stmt->execute([$serial, $name, $phone, $alt, $email, $address, $notes, $active]);
         auditLog('create', 'Client', $conn->lastInsertId(), null, $_POST);
         setFlash('success', t('c.create_success'));
     } elseif ($action === 'update' && $id > 0) {
+        if ($serial === '') $serial = next_client_serial();
+        $chk = $conn->prepare("SELECT COUNT(*) FROM clients WHERE serial_no = ? AND id <> ?"); $chk->execute([$serial, $id]);
+        if ($chk->fetchColumn()) { setFlash('error', t('c.serial_taken')); redirect(SITE_URL . '/clients.php'); }
         $stmt = $conn->prepare("SELECT * FROM clients WHERE id = ?"); $stmt->execute([$id]); $old = $stmt->fetch();
-        $stmt = $conn->prepare("UPDATE clients SET name=?, phone=?, alt_phone=?, email=?, address=?, notes=?, active=?, updated_at=NOW() WHERE id=?");
-        $stmt->execute([$name, $phone, $alt, $email, $address, $notes, $active, $id]);
+        $stmt = $conn->prepare("UPDATE clients SET serial_no=?, name=?, phone=?, alt_phone=?, email=?, address=?, notes=?, active=?, updated_at=NOW() WHERE id=?");
+        $stmt->execute([$serial, $name, $phone, $alt, $email, $address, $notes, $active, $id]);
         auditLog('update', 'Client', $id, $old, $_POST);
         setFlash('success', t('c.update_success'));
     }
@@ -96,15 +110,16 @@ echo flashMessages();
     <div class="card-body p-0">
         <div class="table-responsive">
             <table class="table table-striped mb-0">
-                <thead><tr><th><?= te('th.user_name') ?></th><th><?= te('th.phone') ?></th><th><?= te('c.email') ?></th><th class="text-center"><?= te('th.bookings') ?></th>
+                <thead><tr><th><?= te('c.serial') ?></th><th><?= te('th.user_name') ?></th><th><?= te('th.phone') ?></th><th><?= te('c.email') ?></th><th class="text-center"><?= te('th.bookings') ?></th>
                     <th class="text-right"><?= te('th.total_value') ?></th><th class="text-right"><?= te('th.total_paid') ?></th><th class="text-right"><?= te('th.balance') ?></th>
                     <th><?= te('th.status') ?></th><th></th></tr></thead>
                 <tbody>
                     <?php if (empty($clients)): ?>
-                        <tr><td colspan="9" class="text-center text-muted py-5"><?= te('c.no_clients') ?></td></tr>
+                        <tr><td colspan="10" class="text-center text-muted py-5"><?= te('c.no_clients') ?></td></tr>
                     <?php else: foreach ($clients as $c):
                         $balance = max(0, (float)$c['total_value'] - (float)$c['total_paid']); ?>
                         <tr>
+                            <td><span class="badge badge-secondary"><?= e($c['serial_no'] ?? '') ?></span></td>
                             <td class="font-weight-semibold"><?= e($c['name']) ?></td>
                             <td><a href="tel:<?= e($c['phone']) ?>"><?= e($c['phone']) ?></a><?= $c['alt_phone'] ? '<br><small class="text-muted">'.e($c['alt_phone']).'</small>' : '' ?></td>
                             <td><?= $c['email'] ? '<a href="mailto:'.e($c['email']).'">'.e($c['email']).'</a>' : '-' ?></td>
@@ -140,6 +155,11 @@ echo flashMessages();
         <div class="form-row">
             <div class="form-group col-md-8"><label><?= te('c.name') ?> *</label><input required name="name" id="clientName" class="form-control"></div>
             <div class="form-group col-md-4"><label><?= te('c.primary_phone') ?> *</label><input required name="phone" id="clientPhone" class="form-control"></div>
+            <div class="form-group col-md-4">
+                <label><?= te('c.serial') ?></label>
+                <input name="serial_no" id="clientSerial" class="form-control" maxlength="3" inputmode="numeric" pattern="\d{1,3}" placeholder="<?= te('c.serial_auto_ph') ?>">
+                <small class="text-muted"><?= te('c.serial_help') ?></small>
+            </div>
             <div class="form-group col-md-4"><label><?= te('c.alt_phone') ?></label><input name="alt_phone" id="clientAltPhone" class="form-control"></div>
             <div class="form-group col-md-4"><label><?= te('c.email') ?></label><input type="email" name="email" id="clientEmail" class="form-control"></div>
             <div class="form-group col-md-12"><label><?= te('c.address') ?></label><input name="address" id="clientAddress" class="form-control"></div>
@@ -163,6 +183,7 @@ function loadClient(id) {
     $('#clientAction').val('update');
     $('#clientId').val(c.id);
     $('#clientName').val(c.name); $('#clientPhone').val(c.phone); $('#clientAltPhone').val(c.alt_phone || '');
+    $('#clientSerial').val(c.serial_no || '');
     $('#clientCountryCode').val(c.country_code || '');
     $('#clientEmail').val(c.email || ''); $('#clientAddress').val(c.address || ''); $('#clientNotes').val(c.notes || '');
     $('#clientActive').prop('checked', parseInt(c.active) === 1);

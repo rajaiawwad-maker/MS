@@ -601,6 +601,51 @@ function ensure_clients_country_code_column() {
     } catch (Exception $e) {}
 }
 
+function ensure_clients_serial_no_column() {
+    global $conn;
+    if (!$conn) return;
+    static $ensured = false;
+    if ($ensured) return;
+    try {
+        $stmt = $conn->query("SHOW COLUMNS FROM clients LIKE 'serial_no'");
+        if (!$stmt->fetch()) {
+            $conn->exec("ALTER TABLE clients ADD COLUMN serial_no CHAR(3) DEFAULT NULL AFTER id");
+            try { $conn->exec("ALTER TABLE clients ADD UNIQUE KEY uniq_client_serial (serial_no)"); } catch (Exception $e) {}
+            // Backfill a unique 3-digit serial for every existing client, in id order.
+            $rows = $conn->query("SELECT id FROM clients WHERE serial_no IS NULL OR serial_no = '' ORDER BY id")->fetchAll(PDO::FETCH_COLUMN);
+            if ($rows) {
+                $chk = $conn->prepare("SELECT COUNT(*) FROM clients WHERE serial_no = ?");
+                $upd = $conn->prepare("UPDATE clients SET serial_no = ? WHERE id = ?");
+                $next = 1;
+                foreach ($rows as $cid) {
+                    while ($next <= 999) {
+                        $cand = str_pad((string)$next, 3, '0', STR_PAD_LEFT);
+                        $next++;
+                        $chk->execute([$cand]);
+                        if (!$chk->fetchColumn()) { $upd->execute([$cand, $cid]); break; }
+                    }
+                }
+            }
+        }
+        $ensured = true;
+    } catch (Exception $e) {}
+}
+
+// Returns the first free 3-digit serial (e.g. "001"), or '' if none available.
+function next_client_serial() {
+    global $conn;
+    if (!$conn) return '';
+    try {
+        $used = $conn->query("SELECT serial_no FROM clients WHERE serial_no IS NOT NULL AND serial_no <> ''")->fetchAll(PDO::FETCH_COLUMN);
+        $set = array_flip($used);
+        for ($n = 1; $n <= 999; $n++) {
+            $cand = str_pad((string)$n, 3, '0', STR_PAD_LEFT);
+            if (!isset($set[$cand])) return $cand;
+        }
+    } catch (Exception $e) {}
+    return '';
+}
+
 function record_failed_login($username) {
     global $conn;
     ensure_login_attempts_table();
