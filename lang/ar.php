@@ -581,6 +581,7 @@ return [
     'perm.denied'              => 'ليس لديك صلاحية للوصول لهذه الصفحة.',
     'perm.login_required'      => 'يرجى تسجيل الدخول للمتابعة.',
     'err.generic'              => 'حدث خطأ ما. حاول مرة أخرى.',
+    'err.duplicate'            => 'يوجد سجل بهذا الاسم مسبقاً.',
     'err.not_found'            => 'السجل غير موجود.',
     'err.validation'           => 'يرجى تصحيح الحقول المحددة.',
     'msg.success_prefix'       => 'نجاح',

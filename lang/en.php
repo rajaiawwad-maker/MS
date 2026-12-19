@@ -585,6 +585,7 @@ return [
     'perm.denied'              => 'You do not have permission to access this page.',
     'perm.login_required'      => 'Please sign in to continue.',
     'err.generic'              => 'An error occurred. Please try again.',
+    'err.duplicate'            => 'A record with this name already exists.',
     'err.not_found'            => 'Record not found.',
     'err.validation'           => 'Please correct the highlighted fields.',
     'msg.success_prefix'       => 'Success',

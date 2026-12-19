@@ -13,22 +13,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? ''; $id = (int)($_POST['id'] ?? 0);
     $vals = []; $cols = []; $ph = [];
     foreach ($fields as $f => $o) {
-        if ($o['type'] ?? '' === 'checkbox') $v = isset($_POST[$f]) ? 1 : 0;
+        if (($o['type'] ?? '') === 'checkbox') $v = isset($_POST[$f]) ? 1 : 0;
         else $v = trim($_POST[$f] ?? $o['default'] ?? '');
         if (!empty($o['required']) && $v === '') { setFlash('error', vsprintf(t('err.field_required'), [$o['label']])); redirect(SITE_URL.'/categories.php'); }
         $vals[] = $v; $cols[] = "`$f`=?"; $ph[] = "?";
     }
-    if ($action === 'create') {
-        $sql = "INSERT INTO $table (".implode(',', array_keys($fields)).") VALUES (".implode(',', $ph).")";
-        $conn->prepare($sql)->execute($vals);
-        auditLog('create', 'Category', $conn->lastInsertId());
-        setFlash('success', t('common.created'));
-    } elseif ($action === 'update' && $id) {
-        $sql = "UPDATE $table SET ".implode(',', $cols).", updated_at=NOW() WHERE $pk=?";
-        $vals[] = $id;
-        $conn->prepare($sql)->execute($vals);
-        auditLog('update', 'Category', $id);
-        setFlash('success', t('common.updated'));
+    try {
+        if ($action === 'create') {
+            $sql = "INSERT INTO $table (".implode(',', array_keys($fields)).") VALUES (".implode(',', $ph).")";
+            $conn->prepare($sql)->execute($vals);
+            auditLog('create', 'Category', $conn->lastInsertId());
+            setFlash('success', t('common.created'));
+        } elseif ($action === 'update' && $id) {
+            $sql = "UPDATE $table SET ".implode(',', $cols).", updated_at=NOW() WHERE $pk=?";
+            $vals[] = $id;
+            $conn->prepare($sql)->execute($vals);
+            auditLog('update', 'Category', $id);
+            setFlash('success', t('common.updated'));
+        }
+    } catch (PDOException $e) {
+        setFlash('error', (int)($e->errorInfo[1] ?? 0) === 1062 ? t('err.duplicate') : t('err.generic'));
     }
     redirect(SITE_URL.'/categories.php');
 }
