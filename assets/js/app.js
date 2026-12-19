@@ -1,9 +1,12 @@
 $(function() {
     $('body').on('click', '.confirm-delete', function(e) {
         e.preventDefault();
-        var href = $(this).attr('href');
-        if (confirm('Are you sure you want to delete this record? This action cannot be undone.')) {
-            window.location.href = href;
+        if (!confirm('Are you sure you want to delete this record? This action cannot be undone.')) { return; }
+        if (this.tagName === 'FORM') {
+            this.submit();
+        } else {
+            var href = $(this).attr('href');
+            if (href) { window.location.href = href; }
         }
     });
 

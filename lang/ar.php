@@ -358,6 +358,8 @@ return [
     'pay.notes_label'          => 'ملاحظات',
     'pay.add_title'            => 'تسجيل دفعة',
     'pay.add_success'          => 'تم تسجيل الدفعة بنجاح.',
+    'pay.update_title'         => 'تعديل الدفعة',
+    'pay.update_success'       => 'تم تحديث الدفعة بنجاح.',
     'pay.delete_success'       => 'تم حذف الدفعة بنجاح.',
     'pay.delete_confirm'       => 'حذف هذه الدفعة؟',
     'pay.exceeds_quoted'       => 'مبلغ الدفعة يتجاوز الرصيد المتبقي.',

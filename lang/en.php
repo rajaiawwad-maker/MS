@@ -363,6 +363,8 @@ return [
     'pay.notes_label'          => 'Notes',
     'pay.add_title'            => 'Record Payment',
     'pay.add_success'          => 'Payment recorded successfully.',
+    'pay.update_title'         => 'Edit Payment',
+    'pay.update_success'       => 'Payment updated successfully.',
     'pay.delete_success'       => 'Payment deleted successfully.',
     'pay.delete_confirm'       => 'Delete this payment?',
     'pay.exceeds_quoted'       => 'Payment amount cannot exceed the remaining balance.',

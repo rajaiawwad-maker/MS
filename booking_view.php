@@ -197,8 +197,16 @@ echo flashMessages();
                                     <td class="text-right font-weight-semibold text-success"><?= formatMoney($p['amount']) ?></td>
                                     <td><small class="text-muted"><?= e($p['notes'] ?? '-') ?></small></td>
                                     <td><small class="text-muted"><?= e($p['created_by_name'] ?? '') ?></small></td>
-                                    <td>
+                                    <td class="text-nowrap">
                                         <?php if (hasPermission('record_payments')): ?>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary edit-payment" title="<?= t('common.edit') ?>"
+                                                data-id="<?= (int)$p['id'] ?>"
+                                                data-date="<?= e(formatDate($p['payment_date'])) ?>"
+                                                data-amount="<?= e(number_format((float)$p['amount'], 2, '.', '')) ?>"
+                                                data-method="<?= e($p['payment_method'] ?? '') ?>"
+                                                data-reference="<?= e($p['reference'] ?? '') ?>"
+                                                data-notes="<?= e($p['notes'] ?? '') ?>"
+                                                data-toggle="modal" data-target="#paymentEditModal"><i class="fas fa-pen"></i></button>
                                             <form method="POST" action="<?= SITE_URL ?>/payment_action.php" class="d-inline confirm-delete">
                                                 <input type="hidden" name="action" value="delete">
                                                 <input type="hidden" name="id" value="<?= $p['id'] ?>">
@@ -400,6 +408,74 @@ echo flashMessages();
         </form>
     </div>
 </div>
+
+<div class="modal fade" id="paymentEditModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <form class="modal-content" method="POST" action="<?= SITE_URL ?>/payment_action.php">
+            <?php csrf_field(); ?>
+            <input type="hidden" name="action" value="update">
+            <input type="hidden" name="id" value="">
+            <input type="hidden" name="bk" value="<?= $bookingId ?>">
+            <input type="hidden" name="ref" value="booking">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-pen mr-2"></i><?= t('pay.update_title') ?></h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="<?= t('common.close') ?>"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-row">
+                    <div class="form-group col-md-6">
+                        <label><?= t('pay.date_label') ?> <span class="text-danger">*</span></label>
+                        <input type="text" required name="payment_date" class="form-control datepicker" value="" autocomplete="off">
+                    </div>
+                    <div class="form-group col-md-6">
+                        <label><?= t('pay.amount_label') ?> <span class="text-danger">*</span></label>
+                        <input type="number" step="0.01" required name="amount" class="form-control" value="" min="0.01">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group col-md-6">
+                        <label><?= t('pay.method_label') ?></label>
+                        <select name="payment_method" class="form-control">
+                            <option value=""><?= t('common.select_option') ?></option>
+                            <option value="Cash"><?= t('pm.cash') ?></option>
+                            <option value="Transfer"><?= t('pm.transfer') ?></option>
+                            <option value="CliQ"><?= t('pm.cliq') ?></option>
+                        </select>
+                    </div>
+                    <div class="form-group col-md-6">
+                        <label><?= t('pay.reference_label') ?></label>
+                        <input type="text" name="reference" class="form-control" placeholder="<?= te('pay.reference_ph') ?>">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label><?= t('pay.notes_label') ?></label>
+                    <textarea name="notes" rows="2" class="form-control" placeholder="<?= te('pay.notes_ph') ?>"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-dismiss="modal"><?= t('common.cancel') ?></button>
+                <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> <?= t('common.save') ?></button>
+            </div>
+        </form>
+    </div>
+</div>
 <?php endif; ?>
+
+<script nonce="<?= csp_nonce() ?>">
+$(function() {
+    $('.edit-payment').on('click', function() {
+        var $b = $(this);
+        var $m = $('#paymentEditModal');
+        $m.find('input[name="id"]').val($b.data('id'));
+        $m.find('input[name="amount"]').val($b.data('amount'));
+        $m.find('select[name="payment_method"]').val($b.data('method'));
+        $m.find('input[name="reference"]').val($b.data('reference'));
+        $m.find('textarea[name="notes"]').val($b.data('notes'));
+        var $d = $m.find('input[name="payment_date"]');
+        $d.val($b.data('date'));
+        if ($d[0] && $d[0]._flatpickr) { $d[0]._flatpickr.setDate($b.data('date')); }
+    });
+});
+</script>
 
 <?php include SITE_PATH . '/includes/footer.php'; ?>
