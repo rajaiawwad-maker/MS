@@ -25,6 +25,7 @@ $total = array_sum(array_column($rows, 'amount'));
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && hasPermission('manage_expenses')) {
     validate_csrf();
+    enforceRequiredFields('expenses', $_POST);
     $action = $_POST['action'] ?? ''; $id = (int)($_POST['id'] ?? 0);
     $typeId = (int)($_POST['expense_type_id'] ?? 0);
     $date = DateTime::createFromFormat('d/m/Y', $_POST['date'] ?? date('d/m/Y'));

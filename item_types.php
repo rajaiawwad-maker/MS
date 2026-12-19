@@ -7,6 +7,7 @@ $active_nav = 'inventory';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     validate_csrf();
+    enforceRequiredFields('item_types', $_POST);
     $action = $_POST['action'] ?? ''; $id = (int)($_POST['id'] ?? 0);
     $cat = (int)($_POST['category_id'] ?? 0); $name = trim($_POST['name'] ?? '');
     $desc = trim($_POST['description'] ?? ''); $rv = (float)($_POST['default_rental_value'] ?? 0);

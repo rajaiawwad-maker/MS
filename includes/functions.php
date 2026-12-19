@@ -151,6 +151,100 @@ function getSetting($key, $default = '') {
     return defined($c) ? constant($c) : $default;
 }
 
+// ------------------------------------------------------------------
+// Configurable required fields (admin can toggle a field's mandatory
+// state by double-clicking its label). Rules are stored per page in the
+// `field_rules` table and enforced both client- and server-side.
+// ------------------------------------------------------------------
+
+/** The current page key used to group field rules (script name without .php). */
+function currentFormPage() {
+    $script = $_SERVER['SCRIPT_NAME'] ?? '';
+    $base = basename($script);
+    return $base !== '' ? preg_replace('/\.php$/i', '', $base) : '';
+}
+
+/** All field rules for a page as [field_name => is_required(bool)]. Cached per request. */
+function fieldRules($page) {
+    global $conn;
+    static $cache = [];
+    if (array_key_exists($page, $cache)) return $cache[$page];
+    $cache[$page] = [];
+    if ($conn) {
+        try {
+            $stmt = $conn->prepare("SELECT field_name, is_required FROM field_rules WHERE page = ?");
+            $stmt->execute([$page]);
+            foreach ($stmt->fetchAll() as $r) {
+                $cache[$page][$r['field_name']] = ((int)$r['is_required'] === 1);
+            }
+        } catch (Exception $e) {}
+    }
+    return $cache[$page];
+}
+
+/** Whether a single field is flagged required on the given page. */
+function fieldRequired($page, $field) {
+    $rules = fieldRules($page);
+    return !empty($rules[$field]);
+}
+
+/**
+ * Read a posted value by its form field name, supporting bracket notation
+ * such as "settings[company_name]" or array names like "item_type_id[]".
+ * Returns null when the field was not part of the submitted form.
+ */
+function postFieldValue(array $post, $name) {
+    if (strpos($name, '[') === false) {
+        return array_key_exists($name, $post) ? $post[$name] : null;
+    }
+    if (!preg_match_all('/\[([^\]]*)\]/', $name, $m)) {
+        return array_key_exists($name, $post) ? $post[$name] : null;
+    }
+    $base = substr($name, 0, strpos($name, '['));
+    if (!array_key_exists($base, $post)) return null;
+    $ref = $post[$base];
+    foreach ($m[1] as $key) {
+        if ($key === '') return $ref; // array field (name[]) — return as-is
+        if (!is_array($ref) || !array_key_exists($key, $ref)) return null;
+        $ref = $ref[$key];
+    }
+    return $ref;
+}
+
+/**
+ * Field names flagged required on $page that are present in $post but empty.
+ * Fields absent from the submission are ignored, so a rule never blocks a
+ * form that simply does not contain that field.
+ */
+function requiredFieldViolations($page, array $post) {
+    $missing = [];
+    foreach (fieldRules($page) as $field => $isRequired) {
+        if (!$isRequired) continue;
+        $value = postFieldValue($post, $field);
+        if ($value === null) continue;
+        if (is_array($value)) {
+            $hasValue = false;
+            foreach ($value as $v) { if (trim((string)$v) !== '') { $hasValue = true; break; } }
+            if (!$hasValue) $missing[] = $field;
+        } elseif (trim((string)$value) === '') {
+            $missing[] = $field;
+        }
+    }
+    return $missing;
+}
+
+/** Enforce required-field rules for a redirect-style POST handler. */
+function enforceRequiredFields($page, array $post, $redirectUrl = null) {
+    $missing = requiredFieldViolations($page, $post);
+    if (!$missing) return true;
+    setFlash('error', t('err.field_required_generic'));
+    if ($redirectUrl === null) {
+        $self = basename($_SERVER['SCRIPT_NAME'] ?? 'index.php');
+        $redirectUrl = SITE_URL . '/' . $self;
+    }
+    redirect($redirectUrl);
+}
+
 function auditLog($action, $entityType, $entityId = null, $oldValue = null, $newValue = null) {
     global $conn;
     if (!isLoggedIn()) return;

@@ -7,6 +7,7 @@ $active_nav = 'setup';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['settings']) && is_array($_POST['settings'])) {
     validate_csrf();
+    enforceRequiredFields('settings', $_POST);
     $stmt = $conn->prepare("INSERT INTO system_settings (setting_key, setting_value, description) VALUES (?,?,?)
         ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_at = NOW()");
     foreach ($_POST['settings'] as $key => $value) {

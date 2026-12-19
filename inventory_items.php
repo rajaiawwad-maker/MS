@@ -22,6 +22,7 @@ function t_ii_status($s) {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     validate_csrf();
+    enforceRequiredFields('inventory_items', $_POST);
     $action = $_POST['action'] ?? ''; $id = (int)($_POST['id'] ?? 0);
     $it = (int)($_POST['item_type_id'] ?? 0); $sn = trim($_POST['serial_number'] ?? '');
     $ac = trim($_POST['asset_code'] ?? ''); $pd = trim($_POST['purchase_date'] ?? '');

@@ -49,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         auditLog('create', 'Client', $clientId, null, ['name' => $newClientName, 'phone' => $newClientPhone]);
     }
 
-    if ($clientId === 0 || $location === '' || !$dateFrom) {
+    if ($clientId === 0 || !$dateFrom || !empty(requiredFieldViolations('booking_form', $_POST))) {
         setFlash('error', t('msg.fill_required_fields'));
         $refresh = true;
     }
@@ -216,8 +216,8 @@ echo flashMessages();
                         <small class="text-muted"><?= t('bk.status_help') ?></small>
                     </div>
                     <div class="col-md-12 mb-3">
-                        <label class="font-weight-semibold"><?= t('bk.location') ?> <span class="text-danger">*</span></label>
-                        <input type="text" name="location" class="form-control" required placeholder="<?= te('bk.location_ph') ?>" value="<?= e($booking['location'] ?? '') ?>">
+                        <label class="font-weight-semibold"><?= t('bk.location') ?></label>
+                        <input type="text" name="location" class="form-control" placeholder="<?= te('bk.location_ph') ?>" value="<?= e($booking['location'] ?? '') ?>">
                     </div>
                     <div class="col-md-12 mb-0">
                         <label class="font-weight-semibold"><?= t('bk.internal_notes') ?> <span class="text-info" data-toggle="tooltip" title="<?= te('bk.never_shared_note') ?>"><i class="fas fa-info-circle"></i></span></label>

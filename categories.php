@@ -10,6 +10,7 @@ $fields = ['name' => ['label' => t('inv.cat_name'), 'required' => true], 'descri
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     validate_csrf();
+    enforceRequiredFields('categories', $_POST);
     $action = $_POST['action'] ?? ''; $id = (int)($_POST['id'] ?? 0);
     $vals = []; $cols = []; $ph = [];
     foreach ($fields as $f => $o) {

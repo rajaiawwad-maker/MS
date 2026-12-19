@@ -19,6 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     redirect($to);
 }
 validate_csrf();
+enforceRequiredFields('payments', $_POST, SITE_URL . '/payments.php');
 
 $action = $_POST['action'] ?? '';
 $bk = (int)($_POST['bk'] ?? 0);

@@ -278,6 +278,18 @@ CREATE TABLE `system_settings` (
   UNIQUE KEY `setting_key` (`setting_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE `field_rules` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `page` VARCHAR(64) NOT NULL,
+  `field_name` VARCHAR(150) NOT NULL,
+  `is_required` TINYINT(1) NOT NULL DEFAULT 0,
+  `updated_by` INT(11) DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `field_rules_page_field` (`page`, `field_name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- --------------------------------------------------------
 -- Foreign Keys
 -- --------------------------------------------------------
