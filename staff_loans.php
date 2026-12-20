@@ -41,6 +41,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canManage) {
         } else {
             setFlash('error', t('st.loan_locked'));
         }
+    } elseif ($action === 'pay_loan_cash' && $id > 0) {
+        $stmt = $conn->prepare("SELECT * FROM staff_loans WHERE id = ? AND staff_id = ?"); $stmt->execute([$id, $staffId]); $loan = $stmt->fetch();
+        if ($loan) {
+            $remaining = round((float)$loan['amount'] - (float)$loan['repaid_amount'], 2);
+            $pay = round((float)($_POST['cash_amount'] ?? 0), 2);
+            if ($pay > $remaining) $pay = $remaining;
+            if ($pay > 0) {
+                $newRep = round((float)$loan['repaid_amount'] + $pay, 2);
+                $status = $newRep >= (float)$loan['amount'] - 0.001 ? 'closed' : 'open';
+                $conn->prepare("UPDATE staff_loans SET repaid_amount = ?, status = ?, updated_at = NOW() WHERE id = ?")
+                    ->execute([$newRep, $status, $id]);
+                auditLog('pay_cash', 'StaffLoan', $id, $loan, ['cash_amount' => $pay, 'repaid_amount' => $newRep, 'status' => $status]);
+                setFlash('success', t('st.loan_cash_paid'));
+            } else {
+                setFlash('error', t('st.loan_cash_required'));
+            }
+        }
     }
     redirect(SITE_URL . '/staff_loans.php?staff_id=' . $staffId);
 }
@@ -101,16 +118,20 @@ echo flashMessages();
     <tr><td colspan="8" class="text-center text-muted py-5"><?= te('st.no_loans') ?></td></tr>
 <?php else: foreach ($loans as $l):
     $rep = (float)$l['repaid_amount']; $out = (float)$l['amount'] - $rep;
-    $inst = max(1, (int)$l['installments']); $per = (float)$l['amount'] / $inst; ?>
+    $inst = max(1, (int)$l['installments']); $per = (float)$l['amount'] / $inst;
+    $paidInst = $per > 0 ? min($inst, (int)floor($rep / $per + 0.0001)) : 0; ?>
     <tr>
         <td><?= formatDate($l['loan_date']) ?></td>
         <td class="text-right"><?= formatMoney($l['amount']) ?></td>
         <td class="text-center"><?= $inst ?><div class="small text-muted"><?= te('st.installment_amount') ?>: <?= formatMoney($per) ?></div></td>
-        <td class="text-right"><?= formatMoney($rep) ?></td>
+        <td class="text-right"><?= formatMoney($rep) ?><div class="small text-muted"><?= $paidInst ?> / <?= $inst ?></div></td>
         <td class="text-right font-weight-semibold <?= $out > 0 ? 'text-danger' : 'text-muted' ?>"><?= formatMoney($out) ?></td>
         <td><?= e($l['notes'] ?? '-') ?></td>
         <td><?= $l['status'] === 'open' ? '<span class="status-badge status-pending">'.te('st.loan_open').'</span>' : '<span class="status-badge status-confirmed">'.te('st.loan_closed').'</span>' ?></td>
         <td class="text-right">
+            <?php if ($canManage && $out > 0): ?>
+            <button class="btn btn-sm btn-outline-success" onclick="openCash(<?= $l['id'] ?>)" title="<?= te('st.pay_cash') ?>"><i class="fas fa-hand-holding-usd"></i></button>
+            <?php endif; ?>
             <?php if ($canManage && $rep <= 0): ?>
             <button class="btn btn-sm btn-outline-secondary" onclick="editLoan(<?= $l['id'] ?>)"><i class="fas fa-edit"></i></button>
             <a href="<?= SITE_URL ?>/staff_loans.php?staff_id=<?= $staffId ?>&delete=<?= $l['id'] ?>" class="btn btn-sm btn-outline-danger confirm-delete"><i class="fas fa-trash"></i></a>
@@ -139,6 +160,26 @@ echo flashMessages();
 <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> <?= te('common.save') ?></button></div>
 </form></div></div>
 
+<!-- Cash loan payment (paid outside the salary deduction) -->
+<div class="modal fade" id="payCashModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><form class="modal-content" method="POST">
+<?php csrf_field(); ?>
+<input type="hidden" name="action" value="pay_loan_cash">
+<input type="hidden" name="staff_id" value="<?= $staffId ?>">
+<input type="hidden" name="id" id="cashLoanId" value="">
+<div class="modal-header"><h5 class="modal-title"><i class="fas fa-hand-holding-usd mr-2"></i><?= te('st.pay_cash_title') ?></h5><button class="close" data-dismiss="modal">&times;</button></div>
+<div class="modal-body">
+<div class="alert alert-secondary py-2 mb-3 small" id="cashLoanInfo"></div>
+<div class="form-row">
+    <div class="form-group col-md-6"><label><?= te('st.cash_amount') ?> *</label><input required type="number" step="0.01" min="0.01" name="cash_amount" id="cash_amount" class="form-control"></div>
+    <div class="form-group col-md-6"><label><?= te('st.loan_date') ?></label><input name="loan_date" id="cash_date" class="form-control datepicker" value="<?= date('d/m/Y') ?>" autocomplete="off"></div>
+</div>
+<div class="mb-1 small font-weight-semibold" id="cashRemaining"></div>
+<small class="text-muted"><i class="fas fa-info-circle mr-1"></i><?= te('st.cash_hint') ?></small>
+</div>
+<div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-dismiss="modal"><?= te('common.cancel') ?></button>
+<button type="submit" class="btn btn-success"><i class="fas fa-check mr-1"></i> <?= te('st.pay_cash_confirm') ?></button></div>
+</form></div></div>
+
 <script nonce="<?= csp_nonce() ?>">
 var loans = <?= json_encode($loans, JSON_UNESCAPED_UNICODE) ?>;
 var curSym = <?= json_encode(getSetting('currency_symbol', '') ?: 'JOD') ?>;
@@ -149,6 +190,23 @@ function updateLoanPer() {
     $('#fld_per_installment').text(amt > 0 ? <?= json_encode(t('st.installment_amount')) ?> + ': ' + curSym + ' ' + (amt / n).toFixed(2) : '');
 }
 $('#fld_amount, #fld_installments').on('input', updateLoanPer);
+function openCash(id) {
+    var r = loans.find(x => x.id == id); if (!r) return;
+    var inst = Math.max(1, parseInt(r.installments || 1, 10));
+    var amt = parseFloat(r.amount) || 0;
+    var per = amt / inst;
+    var rep = parseFloat(r.repaid_amount) || 0;
+    var remaining = Math.max(0, amt - rep);
+    $('#cashLoanId').val(id);
+    $('#cashLoanInfo').html(
+        '<strong>' + <?= json_encode(t('st.loan_amount')) ?> + ':</strong> ' + curSym + ' ' + amt.toFixed(2) +
+        ' &middot; <strong>' + <?= json_encode(t('st.installments')) ?> + ':</strong> ' + inst + ' &times; ' + curSym + ' ' + per.toFixed(2) +
+        ' &middot; <strong>' + <?= json_encode(t('st.total_repaid')) ?> + ':</strong> ' + curSym + ' ' + rep.toFixed(2));
+    $('#cashRemaining').text(curSym + ' ' + remaining.toFixed(2));
+    $('#cash_amount').val(Math.min(per, remaining).toFixed(2)).attr('max', remaining.toFixed(2));
+    $('#cash_date').val('<?= date('d/m/Y') ?>');
+    $('#payCashModal').modal('show');
+}
 function editLoan(id) {
     var r = loans.find(x => x.id == id); if (!r) return;
     $('#loanModalTitle').text(<?= json_encode(t('st.edit_loan')) ?>); $('#loanAction').val('update_loan'); $('#loanId').val(id);
