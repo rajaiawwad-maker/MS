@@ -1121,6 +1121,10 @@ return [
     's.regional_format'               => 'الإعدادات الإقليمية والتنسيق',
     's.whatsapp_settings'             => 'إعدادات واتساب',
     's.currency_code'                 => 'رمز العملة',
+    's.staff_salary'                  => 'رواتب الموظفين',
+    's.staff_salary_type'             => 'نوع مصروف الراتب',
+    's.staff_salary_type_none'        => '-- غير محدد --',
+    's.staff_salary_type_hint'        => 'نوع المصروف المستخدم عند صرف رواتب الموظفين.',
 
     // ====== AUDIT LOG ======
     'audit.search_placeholder'        => 'بحث...',
@@ -1184,4 +1188,5 @@ return [
     'st.loan_closed'                  => 'مغلقة',
     'st.total_loans'                  => 'إجمالي السلف',
     'st.total_repaid'                 => 'إجمالي المسدد',
+    'st.salary_type_not_set'          => 'لم يتم تحديد نوع مصروف الراتب. يرجى اختياره من إعدادات النظام.',
 ];

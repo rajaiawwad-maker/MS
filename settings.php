@@ -23,6 +23,11 @@ try {
     foreach ($rows as $r) $settings[$r['setting_key']] = $r['setting_value'];
 } catch (Exception $e) {}
 
+$expenseTypes = [];
+try {
+    $expenseTypes = $conn->query("SELECT id, name FROM expense_types WHERE active = 1 ORDER BY name")->fetchAll();
+} catch (Exception $e) {}
+
 include SITE_PATH . '/includes/header.php';
 echo flashMessages();
 ?>
@@ -67,6 +72,20 @@ echo flashMessages();
                     <small class="text-muted"><?= te('s.whatsapp_used_for') ?></small>
                 </div>
                 <div class="form-group"><label><?= te('s.booking_prefix') ?></label><input name="settings[booking_prefix]" class="form-control" value="<?= e($settings['booking_prefix'] ?? 'BK') ?>"></div>
+            </div>
+        </div>
+        <div class="card mt-3">
+            <div class="card-header"><i class="fas fa-user-tie mr-2"></i><?= te('s.staff_salary') ?></div>
+            <div class="card-body">
+                <div class="form-group mb-0"><label><?= te('s.staff_salary_type') ?></label>
+                    <select name="settings[staff_salary_expense_type_id]" class="form-control">
+                        <option value=""><?= te('s.staff_salary_type_none') ?></option>
+                        <?php foreach ($expenseTypes as $et): ?>
+                        <option value="<?= (int)$et['id'] ?>" <?= (string)($settings['staff_salary_expense_type_id'] ?? '') === (string)$et['id'] ? 'selected' : '' ?>><?= e($et['name']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <small class="text-muted"><?= te('s.staff_salary_type_hint') ?></small>
+                </div>
             </div>
         </div>
     </div>

@@ -890,6 +890,10 @@ return [
     's.whatsapp_country_code'  => 'Default Country Code (digits only)',
     's.whatsapp_used_for'     => 'Used for WhatsApp message links.',
     's.booking_prefix'         => 'Booking Number Prefix',
+    's.staff_salary'           => 'Staff Salary',
+    's.staff_salary_type'      => 'Salary Expense Type',
+    's.staff_salary_type_none' => '-- Not set --',
+    's.staff_salary_type_hint' => 'Expense type used when paying staff salaries.',
     's.save_settings'         => 'Save Settings',
 
     // ====== FIELD LABELS MISSING ======
@@ -1171,4 +1175,5 @@ return [
     'st.loan_closed'           => 'Closed',
     'st.total_loans'           => 'Total Loans',
     'st.total_repaid'          => 'Total Repaid',
+    'st.salary_type_not_set'   => 'No salary expense type is configured. Please choose one in System Settings.',
 ];

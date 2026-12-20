@@ -744,15 +744,17 @@ function staff_apply_loan_deduction($staffId, $amount) {
     return round($applied, 2);
 }
 
-// Returns the id of the "Staff" (salary) expense type, creating it if missing.
+// Returns the expense type id configured for staff salaries (Setup → System Settings).
+// Returns 0 when not configured or when the configured type no longer exists.
 function staff_salary_expense_type_id() {
     global $conn;
     if (!$conn) return 0;
+    $id = (int)getSetting('staff_salary_expense_type_id', 0);
+    if ($id <= 0) return 0;
     try {
-        $id = $conn->query("SELECT id FROM expense_types WHERE name = 'Staff' ORDER BY id LIMIT 1")->fetchColumn();
-        if ($id) return (int)$id;
-        $conn->exec("INSERT INTO expense_types (name, fixed_value, description, active) VALUES ('Staff', 0, 'Staff salaries', 1)");
-        return (int)$conn->lastInsertId();
+        $stmt = $conn->prepare("SELECT id FROM expense_types WHERE id = ?");
+        $stmt->execute([$id]);
+        return $stmt->fetchColumn() ? $id : 0;
     } catch (Exception $e) { return 0; }
 }
 

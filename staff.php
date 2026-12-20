@@ -59,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canManage) {
         $net = round($salary - $deduction, 2);
 
         $typeId = staff_salary_expense_type_id();
-        if ($typeId <= 0) { setFlash('error', t('err.generic')); redirect(SITE_URL . '/staff.php'); }
+        if ($typeId <= 0) { setFlash('error', t('st.salary_type_not_set')); redirect(SITE_URL . '/staff.php'); }
 
         // Salary expense note is intentionally always in Arabic, per requirement.
         $note = 'راتب ' . $s['name'] . ' لشهر ' . $month
@@ -92,6 +92,7 @@ $rows = $conn->query("SELECT s.*,
     (SELECT COUNT(*) FROM staff_loans WHERE staff_id = s.id) AS loan_count
     FROM staff s ORDER BY s.active DESC, s.name ASC")->fetchAll();
 $salaryTypeId = staff_salary_expense_type_id();
+$salaryTypeReady = $salaryTypeId > 0;
 
 include SITE_PATH . '/includes/header.php';
 echo flashMessages();
@@ -102,6 +103,13 @@ echo flashMessages();
         <button class="btn btn-primary" data-toggle="modal" data-target="#staffModal" data-mode="create"><i class="fas fa-plus"></i> <?= te('st.new') ?></button>
     <?php endif; ?></div>
 </div>
+
+<?php if (!$salaryTypeReady && $canManage): ?>
+<div class="alert alert-warning d-flex align-items-center">
+    <i class="fas fa-exclamation-triangle mr-2"></i>
+    <div><?= te('st.salary_type_not_set') ?> <a href="<?= SITE_URL ?>/settings.php" class="alert-link"><?= te('nav.system_settings') ?></a></div>
+</div>
+<?php endif; ?>
 
 <div class="card"><div class="card-body p-0"><div class="table-responsive">
 <table class="table table-striped mb-0">
@@ -128,7 +136,7 @@ echo flashMessages();
         <td class="text-right">
             <a href="<?= SITE_URL ?>/staff_loans.php?staff_id=<?= $r['id'] ?>" class="btn btn-sm btn-outline-info" title="<?= te('st.loans') ?>"><i class="fas fa-hand-holding-usd"></i> <?= te('st.loans') ?><?= (int)$r['loan_count'] > 0 ? ' ('.(int)$r['loan_count'].')' : '' ?></a>
             <?php if ($canManage): ?>
-            <button class="btn btn-sm btn-outline-success" onclick="openPay(<?= $r['id'] ?>)" title="<?= te('st.pay_salary') ?>"><i class="fas fa-money-bill-wave"></i> <?= te('st.pay_salary') ?></button>
+            <button class="btn btn-sm btn-outline-success" onclick="openPay(<?= $r['id'] ?>)" title="<?= te('st.pay_salary') ?>" <?= $salaryTypeReady ? '' : 'disabled' ?>><i class="fas fa-money-bill-wave"></i> <?= te('st.pay_salary') ?></button>
             <button class="btn btn-sm btn-outline-secondary" onclick="editRow(<?= $r['id'] ?>)"><i class="fas fa-edit"></i></button>
             <?php if ($r['active']): ?>
             <a href="<?= SITE_URL ?>/staff.php?deactivate=<?= $r['id'] ?>" class="btn btn-sm btn-outline-danger confirm-delete"><i class="fas fa-user-slash"></i></a>
