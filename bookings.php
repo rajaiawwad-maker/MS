@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/config.php';
 if (!isLoggedIn()) redirect(SITE_URL . '/login.php');
+ensure_booking_delete_permission();
 requirePermission('view_bookings');
 
 $page_title = t('title.bookings_list');
@@ -119,6 +120,14 @@ echo flashMessages();
                                         <input type="hidden" name="id" value="<?= $b['id'] ?>">
                                         <?php csrf_field(); ?>
                                         <button type="submit" class="btn btn-sm btn-outline-danger" title="<?= te('common.cancel') ?>"><i class="fas fa-times"></i></button>
+                                    </form>
+                                <?php endif; ?>
+                                <?php if (hasPermission('delete_bookings')): ?>
+                                    <form method="POST" action="<?= SITE_URL ?>/booking_action.php" class="d-inline confirm-action" data-confirm="<?= te('bk.delete_confirm', [$b['booking_number']]) ?>">
+                                        <input type="hidden" name="action" value="delete">
+                                        <input type="hidden" name="id" value="<?= $b['id'] ?>">
+                                        <?php csrf_field(); ?>
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="<?= te('common.delete') ?>"><i class="fas fa-trash"></i></button>
                                     </form>
                                 <?php endif; ?>
                             </div>

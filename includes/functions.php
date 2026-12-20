@@ -709,6 +709,45 @@ function ensure_staff_schema() {
     } catch (Exception $e) {}
 }
 
+// Seeds the delete_bookings permission on first use and grants it to every role
+// that already has cancel_bookings. Runs once, so later changes in the roles
+// screen are not overwritten.
+function ensure_booking_delete_permission() {
+    global $conn;
+    static $done = false;
+    if ($done || !$conn) return;
+    $done = true;
+    try {
+        $stmt = $conn->prepare("SELECT id FROM permissions WHERE permission_name = 'delete_bookings'");
+        $stmt->execute();
+        if ($stmt->fetchColumn()) return;
+        $conn->prepare("INSERT INTO permissions (permission_name, description) VALUES ('delete_bookings','Permanently delete bookings')")->execute();
+        $newId = (int)$conn->lastInsertId();
+        $conn->prepare("INSERT INTO role_permissions (role_id, permission_id)
+            SELECT rp.role_id, ? FROM role_permissions rp
+            INNER JOIN permissions p ON rp.permission_id = p.id
+            WHERE p.permission_name = 'cancel_bookings'")->execute([$newId]);
+    } catch (Exception $e) {}
+}
+
+// Permanently removes a booking together with its items, payments and expenses.
+function delete_booking_cascade($bookingId) {
+    global $conn;
+    if (!$conn || $bookingId <= 0) return false;
+    try {
+        $conn->beginTransaction();
+        foreach (['booking_items', 'payments', 'expenses'] as $table) {
+            $conn->prepare("DELETE FROM {$table} WHERE booking_id = ?")->execute([$bookingId]);
+        }
+        $conn->prepare("DELETE FROM bookings WHERE id = ?")->execute([$bookingId]);
+        $conn->commit();
+        return true;
+    } catch (Exception $e) {
+        if ($conn->inTransaction()) $conn->rollBack();
+        return false;
+    }
+}
+
 // Outstanding (unrepaid) loan balance for a staff member.
 function staff_outstanding_loans($staffId) {
     global $conn;

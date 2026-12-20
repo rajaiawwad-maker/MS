@@ -2,6 +2,8 @@
 require_once __DIR__ . '/config.php';
 if (!isLoggedIn()) redirect(SITE_URL . '/login.php');
 
+ensure_booking_delete_permission();
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
     setFlash('error', 'This action requires a POST request.');
@@ -35,6 +37,21 @@ if ($action === 'cancel') {
     auditLog('cancel', 'Booking', $id, $old, ['status' => 'Canceled']);
     setFlash('success', t('bk.canceled_success'));
     redirect(SITE_URL . '/booking_view.php?id=' . $id);
+}
+
+if ($action === 'delete') {
+    if (!hasPermission('delete_bookings')) {
+        auditSecurity('permission_denied', ['perm' => 'delete_bookings', 'endpoint' => 'booking_action.php']);
+        setFlash('error', t('err.permission_denied'));
+        redirect(SITE_URL . '/booking_view.php?id=' . $id);
+    }
+    if (delete_booking_cascade($id)) {
+        auditLog('delete', 'Booking', $id, $booking);
+        setFlash('success', t('bk.deleted_success', [$booking['booking_number']]));
+    } else {
+        setFlash('error', t('bk.delete_failed'));
+    }
+    redirect(SITE_URL . '/bookings.php');
 }
 
 if ($action === 'status') {
