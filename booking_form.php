@@ -368,7 +368,7 @@ echo flashMessages();
     </div>
 
     <div class="col-xl-4 col-lg-4">
-        <div class="card mb-3 summary-box sticky-top">
+        <div class="card mb-3 summary-box">
             <div class="card-body pt-3">
                 <h5 class="mb-3"><i class="fas fa-calculator mr-2"></i><?= t('bk.summary_heading') ?></h5>
                 <div class="form-group">

@@ -495,9 +495,6 @@ html[dir="rtl"] .eq-item-controls.gap-2 > * + * { margin-left: 0; margin-right: 
 .btn-whatsapp:hover { background: #1da851; color: #fff; }
 
 /* ===== Responsive Helpers (Booking form + mobile) ===== */
-@media (max-width: 991.98px) {
-    .summary-box.sticky-top { position: static !important; }
-}
 @media (max-width: 767.98px) {
     .card-header { padding: 12px 14px; font-size: 14px; }
     .card-body { padding: 14px; }
