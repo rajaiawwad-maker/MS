@@ -78,6 +78,7 @@ $page_title = $page_title ?? t('title.dashboard');
                     <li><a href="<?= SITE_URL ?>/reports_financial.php"><i class="fas fa-angle-right"></i><?= t('nav.financial_report') ?></a></li>
                     <li><a href="<?= SITE_URL ?>/reports_inventory.php"><i class="fas fa-angle-right"></i><?= t('nav.inventory_report') ?></a></li>
                     <li><a href="<?= SITE_URL ?>/reports_client_statement.php"><i class="fas fa-angle-right"></i><?= t('nav.client_statement') ?></a></li>
+                    <li><a href="<?= SITE_URL ?>/reports_staff_loans.php"><i class="fas fa-angle-right"></i><?= t('nav.staff_loans_report') ?></a></li>
                 </ul>
             </li>
             <?php if (hasPermission('manage_setup')): ?>

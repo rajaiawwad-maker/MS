@@ -52,9 +52,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && hasPermission('manage_expenses')) {
     redirect(SITE_URL.'/expenses.php');
 }
 if (isset($_GET['delete']) && hasPermission('manage_expenses')) {
-    $conn->prepare("DELETE FROM expenses WHERE id = ?")->execute([(int)$_GET['delete']]);
-    auditLog('delete', 'Expense', (int)$_GET['delete']);
-    setFlash('success', t('common.deleted')); redirect(SITE_URL.'/expenses.php');
+    $delId = (int)$_GET['delete'];
+    $stmt = $conn->prepare("SELECT * FROM expenses WHERE id = ?"); $stmt->execute([$delId]); $exp = $stmt->fetch();
+    $conn->prepare("DELETE FROM expenses WHERE id = ?")->execute([$delId]);
+    $reopened = false;
+    if ($exp && !empty($exp['staff_id']) && (float)$exp['loan_deduction'] > 0) {
+        $reopened = staff_reverse_loan_deduction((int)$exp['staff_id'], (float)$exp['loan_deduction']) > 0;
+    }
+    auditLog('delete', 'Expense', $delId, $exp ?: null);
+    setFlash('success', $reopened ? t('st.loan_reversed_pending') : t('common.deleted'));
+    redirect(SITE_URL.'/expenses.php');
 }
 
 $types = $conn->query("SELECT id, name, fixed_value FROM expense_types WHERE active=1 ORDER BY name")->fetchAll();

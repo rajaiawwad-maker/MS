@@ -17,23 +17,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canManage) {
     $action = $_POST['action'] ?? '';
     $id = (int)($_POST['id'] ?? 0);
     $amount = (float)($_POST['amount'] ?? 0);
+    $installments = (int)($_POST['installments'] ?? 1);
+    if ($installments < 1) $installments = 1;
     $date = DateTime::createFromFormat('d/m/Y', $_POST['loan_date'] ?? '');
     $notes = trim($_POST['notes'] ?? '');
 
     if ($action === 'create_loan') {
         if ($amount <= 0) { setFlash('error', t('st.loan_amount_required')); redirect(SITE_URL . '/staff_loans.php?staff_id=' . $staffId); }
         if (!$date) $date = new DateTime();
-        $conn->prepare("INSERT INTO staff_loans (staff_id,amount,loan_date,notes,created_by) VALUES (?,?,?,?,?)")
-            ->execute([$staffId, $amount, $date->format('Y-m-d'), $notes, $_SESSION['user_id']]);
-        auditLog('create', 'StaffLoan', $conn->lastInsertId(), null, ['staff_id' => $staffId, 'amount' => $amount]);
+        $conn->prepare("INSERT INTO staff_loans (staff_id,amount,installments,loan_date,notes,created_by) VALUES (?,?,?,?,?,?)")
+            ->execute([$staffId, $amount, $installments, $date->format('Y-m-d'), $notes, $_SESSION['user_id']]);
+        auditLog('create', 'StaffLoan', $conn->lastInsertId(), null, ['staff_id' => $staffId, 'amount' => $amount, 'installments' => $installments]);
         setFlash('success', t('st.loan_added'));
     } elseif ($action === 'update_loan' && $id > 0) {
         $stmt = $conn->prepare("SELECT * FROM staff_loans WHERE id = ? AND staff_id = ?"); $stmt->execute([$id, $staffId]); $old = $stmt->fetch();
         if ($old && (float)$old['repaid_amount'] <= 0) {
             if ($amount <= 0) { setFlash('error', t('st.loan_amount_required')); redirect(SITE_URL . '/staff_loans.php?staff_id=' . $staffId); }
             if (!$date) $date = new DateTime();
-            $conn->prepare("UPDATE staff_loans SET amount=?, loan_date=?, notes=?, updated_at=NOW() WHERE id=? AND staff_id=?")
-                ->execute([$amount, $date->format('Y-m-d'), $notes, $id, $staffId]);
+            $conn->prepare("UPDATE staff_loans SET amount=?, installments=?, loan_date=?, notes=?, updated_at=NOW() WHERE id=? AND staff_id=?")
+                ->execute([$amount, $installments, $date->format('Y-m-d'), $notes, $id, $staffId]);
             auditLog('update', 'StaffLoan', $id, $old, $_POST);
             setFlash('success', t('common.updated'));
         } else {
@@ -63,6 +65,7 @@ $loans = $stmt->fetchAll();
 $totalLoans = 0; $totalRepaid = 0;
 foreach ($loans as $l) { $totalLoans += (float)$l['amount']; $totalRepaid += (float)$l['repaid_amount']; }
 $outstanding = $totalLoans - $totalRepaid;
+$monthlyDue = staff_monthly_due($staffId);
 
 include SITE_PATH . '/includes/header.php';
 echo flashMessages();
@@ -79,26 +82,30 @@ echo flashMessages();
 </div>
 
 <div class="row mb-3">
-    <div class="col-md-3 col-6 mb-2"><div class="card"><div class="card-body py-3"><div class="text-muted small"><?= te('st.monthly_salary') ?></div><div class="h5 mb-0"><?= formatMoney($staff['monthly_salary']) ?></div></div></div></div>
-    <div class="col-md-3 col-6 mb-2"><div class="card"><div class="card-body py-3"><div class="text-muted small"><?= te('st.total_loans') ?></div><div class="h5 mb-0"><?= formatMoney($totalLoans) ?></div></div></div></div>
-    <div class="col-md-3 col-6 mb-2"><div class="card"><div class="card-body py-3"><div class="text-muted small"><?= te('st.total_repaid') ?></div><div class="h5 mb-0 text-success"><?= formatMoney($totalRepaid) ?></div></div></div></div>
-    <div class="col-md-3 col-6 mb-2"><div class="card"><div class="card-body py-3"><div class="text-muted small"><?= te('th.outstanding') ?></div><div class="h5 mb-0 text-danger"><?= formatMoney($outstanding) ?></div></div></div></div>
+    <div class="col-6 col-md-4 col-lg mb-2"><div class="card"><div class="card-body py-3"><div class="text-muted small"><?= te('st.monthly_salary') ?></div><div class="h5 mb-0"><?= formatMoney($staff['monthly_salary']) ?></div></div></div></div>
+    <div class="col-6 col-md-4 col-lg mb-2"><div class="card"><div class="card-body py-3"><div class="text-muted small"><?= te('st.total_loans') ?></div><div class="h5 mb-0"><?= formatMoney($totalLoans) ?></div></div></div></div>
+    <div class="col-6 col-md-4 col-lg mb-2"><div class="card"><div class="card-body py-3"><div class="text-muted small"><?= te('st.total_repaid') ?></div><div class="h5 mb-0 text-success"><?= formatMoney($totalRepaid) ?></div></div></div></div>
+    <div class="col-6 col-md-4 col-lg mb-2"><div class="card"><div class="card-body py-3"><div class="text-muted small"><?= te('th.outstanding') ?></div><div class="h5 mb-0 text-danger"><?= formatMoney($outstanding) ?></div></div></div></div>
+    <div class="col-6 col-md-4 col-lg mb-2"><div class="card"><div class="card-body py-3"><div class="text-muted small"><?= te('st.monthly_deduction') ?></div><div class="h5 mb-0 text-primary"><?= formatMoney($monthlyDue) ?></div></div></div></div>
 </div>
 
 <div class="card"><div class="card-body p-0"><div class="table-responsive">
 <table class="table table-striped mb-0">
 <thead><tr>
-    <th><?= te('th.date') ?></th><th class="text-right"><?= te('st.loan_amount') ?></th><th class="text-right"><?= te('st.total_repaid') ?></th>
+    <th><?= te('th.date') ?></th><th class="text-right"><?= te('st.loan_amount') ?></th><th class="text-center"><?= te('st.installments') ?></th>
+    <th class="text-right"><?= te('st.total_repaid') ?></th>
     <th class="text-right"><?= te('th.outstanding') ?></th><th><?= te('th.notes') ?></th><th><?= te('th.status') ?></th><th></th>
 </tr></thead>
 <tbody>
 <?php if (empty($loans)): ?>
-    <tr><td colspan="7" class="text-center text-muted py-5"><?= te('st.no_loans') ?></td></tr>
+    <tr><td colspan="8" class="text-center text-muted py-5"><?= te('st.no_loans') ?></td></tr>
 <?php else: foreach ($loans as $l):
-    $rep = (float)$l['repaid_amount']; $out = (float)$l['amount'] - $rep; ?>
+    $rep = (float)$l['repaid_amount']; $out = (float)$l['amount'] - $rep;
+    $inst = max(1, (int)$l['installments']); $per = (float)$l['amount'] / $inst; ?>
     <tr>
         <td><?= formatDate($l['loan_date']) ?></td>
         <td class="text-right"><?= formatMoney($l['amount']) ?></td>
+        <td class="text-center"><?= $inst ?><div class="small text-muted"><?= te('st.installment_amount') ?>: <?= formatMoney($per) ?></div></td>
         <td class="text-right"><?= formatMoney($rep) ?></td>
         <td class="text-right font-weight-semibold <?= $out > 0 ? 'text-danger' : 'text-muted' ?>"><?= formatMoney($out) ?></td>
         <td><?= e($l['notes'] ?? '-') ?></td>
@@ -121,10 +128,12 @@ echo flashMessages();
 <div class="modal-body">
 <input type="hidden" name="action" id="loanAction" value="create_loan"><input type="hidden" name="id" id="loanId" value="">
 <div class="form-row">
-    <div class="form-group col-md-6"><label><?= te('st.loan_amount') ?> *</label><input required type="number" step="0.01" min="0.01" name="amount" id="fld_amount" class="form-control"></div>
-    <div class="form-group col-md-6"><label><?= te('st.loan_date') ?> *</label><input required name="loan_date" id="fld_loan_date" class="form-control datepicker" value="<?= date('d/m/Y') ?>" autocomplete="off"></div>
+    <div class="form-group col-md-4"><label><?= te('st.loan_amount') ?> *</label><input required type="number" step="0.01" min="0.01" name="amount" id="fld_amount" class="form-control"></div>
+    <div class="form-group col-md-4"><label><?= te('st.installments') ?> *</label><input required type="number" step="1" min="1" name="installments" id="fld_installments" class="form-control" value="1"><small class="text-muted d-block" id="fld_per_installment"></small></div>
+    <div class="form-group col-md-4"><label><?= te('st.loan_date') ?> *</label><input required name="loan_date" id="fld_loan_date" class="form-control datepicker" value="<?= date('d/m/Y') ?>" autocomplete="off"></div>
     <div class="form-group col-md-12"><label><?= te('th.notes') ?></label><textarea name="notes" id="fld_notes" rows="2" class="form-control"></textarea></div>
 </div>
+<small class="text-muted"><i class="fas fa-info-circle mr-1"></i><?= te('st.installment_hint') ?></small>
 </div>
 <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-dismiss="modal"><?= te('common.cancel') ?></button>
 <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> <?= te('common.save') ?></button></div>
@@ -132,18 +141,27 @@ echo flashMessages();
 
 <script nonce="<?= csp_nonce() ?>">
 var loans = <?= json_encode($loans, JSON_UNESCAPED_UNICODE) ?>;
+var curSym = <?= json_encode(getSetting('currency_symbol', '') ?: 'JOD') ?>;
 function ymdToDmy(s) { if (!s) return ''; var m = String(s).match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); return m ? m[3].padStart(2,'0') + '/' + m[2].padStart(2,'0') + '/' + m[1] : s; }
+function updateLoanPer() {
+    var amt = parseFloat($('#fld_amount').val()) || 0;
+    var n = parseInt($('#fld_installments').val(), 10) || 1; if (n < 1) n = 1;
+    $('#fld_per_installment').text(amt > 0 ? <?= json_encode(t('st.installment_amount')) ?> + ': ' + curSym + ' ' + (amt / n).toFixed(2) : '');
+}
+$('#fld_amount, #fld_installments').on('input', updateLoanPer);
 function editLoan(id) {
     var r = loans.find(x => x.id == id); if (!r) return;
     $('#loanModalTitle').text(<?= json_encode(t('st.edit_loan')) ?>); $('#loanAction').val('update_loan'); $('#loanId').val(id);
-    $('#fld_amount').val(r.amount); $('#fld_loan_date').val(ymdToDmy(r.loan_date)); $('#fld_notes').val(r.notes || '');
+    $('#fld_amount').val(r.amount); $('#fld_installments').val(r.installments || 1); $('#fld_loan_date').val(ymdToDmy(r.loan_date)); $('#fld_notes').val(r.notes || '');
+    updateLoanPer();
     $('#loanModal').modal('show');
 }
 $('#loanModal').on('show.bs.modal', function(e) {
     var mode = (e && e.relatedTarget) ? $(e.relatedTarget).data('mode') || null : null;
     if (mode === 'create' || !$('#loanId').val()) {
         $('#loanModalTitle').text(<?= json_encode(t('st.add_loan')) ?>); $('#loanAction').val('create_loan'); $('#loanId').val('');
-        $('#loanModal form')[0].reset(); $('#fld_loan_date').val('<?= date('d/m/Y') ?>');
+        $('#loanModal form')[0].reset(); $('#fld_loan_date').val('<?= date('d/m/Y') ?>'); $('#fld_installments').val(1);
+        updateLoanPer();
     }
 });
 </script>

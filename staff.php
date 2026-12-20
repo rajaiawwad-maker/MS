@@ -49,31 +49,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canManage) {
         if (!$s) { setFlash('error', t('st.not_found')); redirect(SITE_URL . '/staff.php'); }
         if (!preg_match('/^\d{4}-\d{2}$/', $month)) { setFlash('error', t('st.month_required')); redirect(SITE_URL . '/staff.php'); }
         if (staff_salary_paid_for_month($staffId, $month)) { setFlash('error', t('st.already_paid')); redirect(SITE_URL . '/staff.php'); }
+        if (staff_salary_expense_type_id() <= 0) { setFlash('error', t('st.salary_type_not_set')); redirect(SITE_URL . '/staff.php'); }
         if (!$date) $date = new DateTime();
 
-        $salary = (float)$s['monthly_salary'];
-        $outstanding = staff_outstanding_loans($staffId);
-        $maxDed = min($salary, $outstanding);
-        if ($deduction < 0) $deduction = 0;
-        if ($deduction > $maxDed) $deduction = $maxDed;
-        $net = round($salary - $deduction, 2);
-
-        $typeId = staff_salary_expense_type_id();
-        if ($typeId <= 0) { setFlash('error', t('st.salary_type_not_set')); redirect(SITE_URL . '/staff.php'); }
-
-        // Salary expense note is intentionally always in Arabic, per requirement.
-        $note = 'راتب ' . $s['name'] . ' لشهر ' . $month
-              . ' — الراتب الأساسي: ' . number_format($salary, 2)
-              . '، خصم سلفة: ' . number_format($deduction, 2)
-              . '، الصافي: ' . number_format($net, 2);
-
-        $conn->prepare("INSERT INTO expenses (expense_type_id,date,amount,loan_deduction,salary_month,description,payment_method,reference,booking_id,staff_id,created_by)
-            VALUES (?,?,?,?,?,?,?,?,NULL,?,?)")
-            ->execute([$typeId, $date->format('Y-m-d'), $net, $deduction, $month, $note, $method, $ref, $staffId, $_SESSION['user_id']]);
-        $expId = $conn->lastInsertId();
-        $applied = staff_apply_loan_deduction($staffId, $deduction);
-        auditLog('pay_salary', 'Staff', $staffId, null, ['month' => $month, 'salary' => $salary, 'deduction' => $applied, 'net' => $net, 'expense_id' => $expId]);
+        $res = staff_record_salary($s, $month, $date->format('Y-m-d'), $deduction, $method, $ref);
+        auditLog('pay_salary', 'Staff', $staffId, null, ['month' => $month, 'salary' => (float)$s['monthly_salary'], 'deduction' => $res['applied'], 'net' => $res['net'], 'expense_id' => $res['expense_id']]);
         setFlash('success', t('st.pay_success'));
+        redirect(SITE_URL . '/staff.php');
+    }
+
+    if ($action === 'pay_all') {
+        $month = trim($_POST['salary_month'] ?? '');
+        $date = DateTime::createFromFormat('d/m/Y', $_POST['date'] ?? '');
+        if (!preg_match('/^\d{4}-\d{2}$/', $month)) { setFlash('error', t('st.month_required')); redirect(SITE_URL . '/staff.php'); }
+        if (staff_salary_expense_type_id() <= 0) { setFlash('error', t('st.salary_type_not_set')); redirect(SITE_URL . '/staff.php'); }
+        if (!$date) $date = new DateTime();
+
+        $staffList = $conn->query("SELECT * FROM staff WHERE active = 1 ORDER BY name")->fetchAll();
+        if (empty($staffList)) { setFlash('error', t('st.pay_all_none')); redirect(SITE_URL . '/staff.php'); }
+        $created = 0; $skipped = 0;
+        foreach ($staffList as $s) {
+            if (staff_salary_paid_for_month((int)$s['id'], $month)) { $skipped++; continue; }
+            staff_record_salary($s, $month, $date->format('Y-m-d'), staff_monthly_due((int)$s['id']));
+            $created++;
+        }
+        auditLog('pay_all', 'Staff', null, null, ['month' => $month, 'created' => $created, 'skipped' => $skipped]);
+        setFlash('success', t('st.pay_all_done', ['created' => $created, 'skipped' => $skipped]));
         redirect(SITE_URL . '/staff.php');
     }
 }
@@ -89,6 +90,7 @@ if (isset($_GET['deactivate']) && $canManage) {
 
 $rows = $conn->query("SELECT s.*,
     (SELECT COALESCE(SUM(amount - repaid_amount),0) FROM staff_loans WHERE staff_id = s.id AND status = 'open') AS outstanding,
+    (SELECT COALESCE(SUM(LEAST(amount / GREATEST(installments,1), amount - repaid_amount)),0) FROM staff_loans WHERE staff_id = s.id AND status = 'open' AND (amount - repaid_amount) > 0) AS monthly_due,
     (SELECT COUNT(*) FROM staff_loans WHERE staff_id = s.id) AS loan_count
     FROM staff s ORDER BY s.active DESC, s.name ASC")->fetchAll();
 $salaryTypeId = staff_salary_expense_type_id();
@@ -99,9 +101,15 @@ echo flashMessages();
 ?>
 <div class="row mb-3 align-items-end">
     <div class="col-md-6"><h1 class="page-title"><?= te('title.staff') ?></h1><p class="page-subtitle"><?= te('title.staff_sub') ?></p></div>
-    <div class="col-md-6 text-md-right"><?php if ($canManage): ?>
+    <div class="col-md-6 text-md-right">
+        <?php if (hasPermission('view_financials')): ?>
+        <a href="<?= SITE_URL ?>/reports_staff_loans.php" class="btn btn-outline-info"><i class="fas fa-chart-bar mr-1"></i><?= te('nav.staff_loans_report') ?></a>
+        <?php endif; ?>
+        <?php if ($canManage): ?>
+        <button class="btn btn-outline-primary" data-toggle="modal" data-target="#payAllModal" <?= $salaryTypeReady ? '' : 'disabled' ?>><i class="fas fa-calculator"></i> <?= te('st.pay_all') ?></button>
         <button class="btn btn-primary" data-toggle="modal" data-target="#staffModal" data-mode="create"><i class="fas fa-plus"></i> <?= te('st.new') ?></button>
-    <?php endif; ?></div>
+        <?php endif; ?>
+    </div>
 </div>
 
 <?php if (!$salaryTypeReady && $canManage): ?>
@@ -198,6 +206,22 @@ echo flashMessages();
 <button type="submit" class="btn btn-success"><i class="fas fa-check mr-1"></i> <?= te('st.confirm_pay') ?></button></div>
 </form></div></div>
 
+<!-- Calculate all salaries modal -->
+<div class="modal fade" id="payAllModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><form class="modal-content" method="POST">
+<?php csrf_field(); ?>
+<input type="hidden" name="action" value="pay_all">
+<div class="modal-header"><h5 class="modal-title"><i class="fas fa-calculator mr-2"></i><?= te('st.pay_all_title') ?></h5><button class="close" data-dismiss="modal">&times;</button></div>
+<div class="modal-body">
+<div class="form-row">
+    <div class="form-group col-md-6"><label><?= te('st.month') ?> *</label><input required type="month" name="salary_month" class="form-control" value="<?= date('Y-m') ?>"></div>
+    <div class="form-group col-md-6"><label><?= te('exp.date') ?></label><input name="date" class="form-control datepicker" value="<?= date('d/m/Y') ?>" autocomplete="off"></div>
+</div>
+<div class="alert alert-info py-2 mb-0 small"><i class="fas fa-info-circle mr-1"></i><?= te('st.pay_all_hint') ?></div>
+</div>
+<div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-dismiss="modal"><?= te('common.cancel') ?></button>
+<button type="submit" class="btn btn-primary"><i class="fas fa-check mr-1"></i> <?= te('st.pay_all_confirm') ?></button></div>
+</form></div></div>
+
 <script nonce="<?= csp_nonce() ?>">
 var staffRows = <?= json_encode($rows, JSON_UNESCAPED_UNICODE) ?>;
 function ymdToDmy(s) { if (!s) return ''; var m = String(s).match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); return m ? m[3].padStart(2,'0') + '/' + m[2].padStart(2,'0') + '/' + m[1] : s; }
@@ -227,9 +251,10 @@ function openPay(id) {
     var r = staffRows.find(x => x.id == id); if (!r) return;
     paySalary = parseFloat(r.monthly_salary) || 0;
     payOutstanding = parseFloat(r.outstanding) || 0;
+    var due = Math.min(parseFloat(r.monthly_due) || 0, paySalary, payOutstanding);
     $('#pay_staff_id').val(id); $('#pay_staff_name').text(r.name);
     $('#pay_base').val(paySalary.toFixed(2)); $('#pay_outstanding').val(payOutstanding.toFixed(2));
-    $('#pay_deduction').val(Math.min(paySalary, payOutstanding).toFixed(2)).attr('max', Math.min(paySalary, payOutstanding));
+    $('#pay_deduction').val(due.toFixed(2)).attr('max', Math.min(paySalary, payOutstanding));
     $('#pay_month').val('<?= date('Y-m') ?>');
     payRecompute();
     $('#payModal').modal('show');
