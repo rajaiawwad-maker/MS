@@ -646,6 +646,127 @@ function next_client_serial() {
     return '';
 }
 
+// ====== STAFF (HR: names, salary, loans) ======
+function ensure_staff_schema() {
+    global $conn;
+    if (!$conn) return;
+    static $ensured = false;
+    if ($ensured) return;
+    try {
+        $conn->exec("CREATE TABLE IF NOT EXISTS staff (
+            id INT(11) NOT NULL AUTO_INCREMENT,
+            name VARCHAR(150) NOT NULL,
+            phone VARCHAR(30) DEFAULT NULL,
+            position VARCHAR(100) DEFAULT NULL,
+            monthly_salary DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+            notes TEXT DEFAULT NULL,
+            active TINYINT(1) NOT NULL DEFAULT 1,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+        $conn->exec("CREATE TABLE IF NOT EXISTS staff_loans (
+            id INT(11) NOT NULL AUTO_INCREMENT,
+            staff_id INT(11) NOT NULL,
+            amount DECIMAL(12,2) NOT NULL,
+            repaid_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+            loan_date DATE NOT NULL,
+            notes TEXT DEFAULT NULL,
+            status VARCHAR(20) NOT NULL DEFAULT 'open',
+            created_by INT(11) DEFAULT NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            KEY idx_staff_loans_staff (staff_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+        // expenses ↔ staff link columns
+        $cols = [
+            'staff_id'       => "ALTER TABLE expenses ADD COLUMN staff_id INT(11) DEFAULT NULL AFTER booking_id",
+            'loan_deduction' => "ALTER TABLE expenses ADD COLUMN loan_deduction DECIMAL(12,2) NOT NULL DEFAULT 0.00 AFTER amount",
+            'salary_month'   => "ALTER TABLE expenses ADD COLUMN salary_month CHAR(7) DEFAULT NULL AFTER loan_deduction",
+        ];
+        foreach ($cols as $col => $sql) {
+            $stmt = $conn->query("SHOW COLUMNS FROM expenses LIKE '" . $col . "'");
+            if (!$stmt->fetch()) { $conn->exec($sql); }
+        }
+        try { $conn->exec("ALTER TABLE expenses ADD KEY idx_expenses_staff (staff_id)"); } catch (Exception $e) {}
+
+        foreach ([['manage_staff', 'Manage staff, salaries and loans'], ['view_staff', 'View staff portal']] as $p) {
+            $stmt = $conn->prepare("SELECT id FROM permissions WHERE permission_name = ?");
+            $stmt->execute([$p[0]]);
+            if (!$stmt->fetch()) {
+                $conn->prepare("INSERT INTO permissions (permission_name, description) VALUES (?,?)")->execute([$p[0], $p[1]]);
+            }
+        }
+        $ensured = true;
+    } catch (Exception $e) {}
+}
+
+// Outstanding (unrepaid) loan balance for a staff member.
+function staff_outstanding_loans($staffId) {
+    global $conn;
+    if (!$conn || $staffId <= 0) return 0.0;
+    try {
+        $stmt = $conn->prepare("SELECT COALESCE(SUM(amount - repaid_amount),0) FROM staff_loans WHERE staff_id = ? AND status = 'open'");
+        $stmt->execute([$staffId]);
+        return (float)$stmt->fetchColumn();
+    } catch (Exception $e) { return 0.0; }
+}
+
+// Applies a loan deduction across a staff member's open loans (oldest first).
+// Returns the amount actually deducted from loans.
+function staff_apply_loan_deduction($staffId, $amount) {
+    global $conn;
+    $amount = round((float)$amount, 2);
+    if (!$conn || $staffId <= 0 || $amount <= 0) return 0.0;
+    $applied = 0.0;
+    try {
+        $stmt = $conn->prepare("SELECT id, amount, repaid_amount FROM staff_loans
+            WHERE staff_id = ? AND status = 'open' AND (amount - repaid_amount) > 0
+            ORDER BY loan_date ASC, id ASC");
+        $stmt->execute([$staffId]);
+        $loans = $stmt->fetchAll();
+        $upd = $conn->prepare("UPDATE staff_loans SET repaid_amount = repaid_amount + ?,
+            status = IF(repaid_amount + ? >= amount - 0.001, 'closed', 'open'), updated_at = NOW() WHERE id = ?");
+        $remaining = $amount;
+        foreach ($loans as $l) {
+            if ($remaining <= 0) break;
+            $open = (float)$l['amount'] - (float)$l['repaid_amount'];
+            if ($open <= 0) continue;
+            $take = min($open, $remaining);
+            $upd->execute([$take, $take, $l['id']]);
+            $remaining -= $take;
+            $applied += $take;
+        }
+    } catch (Exception $e) {}
+    return round($applied, 2);
+}
+
+// Returns the id of the "Staff" (salary) expense type, creating it if missing.
+function staff_salary_expense_type_id() {
+    global $conn;
+    if (!$conn) return 0;
+    try {
+        $id = $conn->query("SELECT id FROM expense_types WHERE name = 'Staff' ORDER BY id LIMIT 1")->fetchColumn();
+        if ($id) return (int)$id;
+        $conn->exec("INSERT INTO expense_types (name, fixed_value, description, active) VALUES ('Staff', 0, 'Staff salaries', 1)");
+        return (int)$conn->lastInsertId();
+    } catch (Exception $e) { return 0; }
+}
+
+// Whether a salary expense already exists for a staff member in a given month (YYYY-MM).
+function staff_salary_paid_for_month($staffId, $month) {
+    global $conn;
+    if (!$conn || $staffId <= 0 || $month === '') return false;
+    try {
+        $stmt = $conn->prepare("SELECT COUNT(*) FROM expenses WHERE staff_id = ? AND salary_month = ?");
+        $stmt->execute([$staffId, $month]);
+        return (bool)$stmt->fetchColumn();
+    } catch (Exception $e) { return false; }
+}
+
 function record_failed_login($username) {
     global $conn;
     ensure_login_attempts_table();

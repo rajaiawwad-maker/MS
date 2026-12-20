@@ -58,6 +58,11 @@ $page_title = $page_title ?? t('title.dashboard');
             <li class="nav-item <?= $nav === 'clients' ? 'active' : '' ?>" data-nav="clients">
                 <a href="<?= SITE_URL ?>/clients.php" class="nav-link"><span class="nav-icon nav-icon-clients"><i class="fas fa-users"></i></span><span class="nav-text"><?= t('nav.clients') ?></span></a>
             </li>
+            <?php if (hasPermission('view_staff')): ?>
+            <li class="nav-item <?= $nav === 'staff' ? 'active' : '' ?>" data-nav="staff">
+                <a href="<?= SITE_URL ?>/staff.php" class="nav-link"><span class="nav-icon nav-icon-clients"><i class="fas fa-user-tie"></i></span><span class="nav-text"><?= t('nav.staff') ?></span></a>
+            </li>
+            <?php endif; ?>
             <li class="nav-item <?= $nav === 'expenses' ? 'active show' : '' ?>" data-nav="expenses">
                 <a href="#expenseSubmenu" data-toggle="collapse" aria-expanded="<?= $nav === 'expenses' ? 'true' : 'false' ?>" class="nav-link dropdown-toggle"><span class="nav-icon nav-icon-expenses"><i class="fas fa-money-bill-wave"></i></span><span class="nav-text"><?= t('nav.expenses') ?></span><span class="nav-caret"><i class="fas fa-chevron-down"></i></span></a>
                 <ul class="collapse <?= $nav === 'expenses' ? 'show' : '' ?> list-unstyled" id="expenseSubmenu">

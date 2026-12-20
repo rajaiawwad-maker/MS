@@ -5,6 +5,8 @@ requirePermission('view_expenses');
 $page_title = t('title.expenses_list');
 $active_nav = 'expenses';
 
+ensure_staff_schema();
+
 $typeFilter = (int)($_GET['expense_type_id'] ?? 0);
 $df = $_GET['date_from'] ?? '';
 $dt = $_GET['date_to'] ?? '';
@@ -13,10 +15,11 @@ if ($typeFilter > 0) { $where[] = "e.expense_type_id = ?"; $params[] = $typeFilt
 if ($df !== '') { $d = DateTime::createFromFormat('d/m/Y', $df); if ($d) { $where[] = "e.date >= ?"; $params[] = $d->format('Y-m-d'); } }
 if ($dt !== '') { $d = DateTime::createFromFormat('d/m/Y', $dt); if ($d) { $where[] = "e.date <= ?"; $params[] = $d->format('Y-m-d'); } }
 
-$stmt = $conn->prepare("SELECT e.*, et.name as type_name, u.name as created_by_name, b.booking_number, b.date_from as event_date, c.name as client_name
+$stmt = $conn->prepare("SELECT e.*, et.name as type_name, u.name as created_by_name, b.booking_number, b.date_from as event_date, c.name as client_name, s.name as staff_name
     FROM expenses e INNER JOIN expense_types et ON e.expense_type_id = et.id
     LEFT JOIN users u ON e.created_by = u.id LEFT JOIN bookings b ON e.booking_id = b.id
     LEFT JOIN clients c ON b.client_id = c.id
+    LEFT JOIN staff s ON e.staff_id = s.id
     WHERE ".implode(' AND ', $where)." ORDER BY e.date DESC, e.id DESC LIMIT 500");
 $stmt->execute($params);
 $rows = $stmt->fetchAll();
@@ -86,12 +89,20 @@ echo flashMessages();
 </form>
 
 <div class="card"><div class="card-body p-0"><div class="table-responsive">
-<table class="table table-striped mb-0"><thead><tr><th><?= te('th.date') ?></th><th><?= te('th.type') ?></th><th><?= te('th.description') ?></th><th><?= te('th.booking') ?></th><th><?= te('th.method') ?></th><th class="text-right"><?= te('th.amount') ?></th><th><?= te('th.by') ?></th><th></th></tr></thead><tbody>
-<?php if (empty($rows)): ?><tr><td colspan="8" class="text-center text-muted py-5"><?= te('exp.no_expenses') ?></td></tr>
+<table class="table table-striped mb-0"><thead><tr><th><?= te('th.date') ?></th><th><?= te('th.type') ?></th><th><?= te('th.description') ?></th><th><?= te('th.staff') ?></th><th><?= te('th.booking') ?></th><th><?= te('th.method') ?></th><th class="text-right"><?= te('th.amount') ?></th><th><?= te('th.by') ?></th><th></th></tr></thead><tbody>
+<?php if (empty($rows)): ?><tr><td colspan="9" class="text-center text-muted py-5"><?= te('exp.no_expenses') ?></td></tr>
 <?php else: foreach ($rows as $r): ?>
 <tr><td><?= formatDate($r['date']) ?></td>
 <td class="font-weight-semibold"><?= e($r['type_name']) ?></td>
 <td><?= e($r['description'] ?: '-') ?></td>
+<td><?php
+    if (!empty($r['staff_name'])) {
+        echo '<a href="'.SITE_URL.'/staff_loans.php?staff_id='.$r['staff_id'].'">'.e($r['staff_name']).'</a>';
+        if ((float)$r['loan_deduction'] > 0) echo '<br><small class="text-danger">'.te('st.loan_deduction').': '.formatMoney($r['loan_deduction']).'</small>';
+    } else {
+        echo '-';
+    }
+?></td>
 <td><?php
     if (!empty($r['booking_number'])) {
         $label = e($r['booking_number']);
@@ -113,7 +124,7 @@ echo flashMessages();
 </td></tr>
 <?php endforeach; endif; ?>
 </tbody>
-<tfoot><tr class="bg-light font-weight-bold"><td colspan="5" class="text-right"><?= te('exp.total_expenses') ?></td><td class="text-right text-danger h5 mb-0"><?= formatMoney($total) ?></td><td colspan="2"></td></tr></tfoot>
+<tfoot><tr class="bg-light font-weight-bold"><td colspan="6" class="text-right"><?= te('exp.total_expenses') ?></td><td class="text-right text-danger h5 mb-0"><?= formatMoney($total) ?></td><td colspan="2"></td></tr></tfoot>
 </table></div></div></div>
 
 <?php if (hasPermission('manage_expenses')): ?>
