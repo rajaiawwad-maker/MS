@@ -673,6 +673,7 @@ function ensure_staff_schema() {
             installments INT(11) NOT NULL DEFAULT 1,
             repaid_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
             loan_date DATE NOT NULL,
+            start_date DATE DEFAULT NULL,
             notes TEXT DEFAULT NULL,
             status VARCHAR(20) NOT NULL DEFAULT 'open',
             created_by INT(11) DEFAULT NULL,
@@ -697,6 +698,35 @@ function ensure_staff_schema() {
         // staff_loans.installments (added after the table already existed)
         $stmt = $conn->query("SHOW COLUMNS FROM staff_loans LIKE 'installments'");
         if (!$stmt->fetch()) { $conn->exec("ALTER TABLE staff_loans ADD COLUMN installments INT(11) NOT NULL DEFAULT 1 AFTER amount"); }
+
+        // staff_loans.start_date: month the first installment is deducted in.
+        // Existing loans fall back to their loan date.
+        $stmt = $conn->query("SHOW COLUMNS FROM staff_loans LIKE 'start_date'");
+        if (!$stmt->fetch()) {
+            $conn->exec("ALTER TABLE staff_loans ADD COLUMN start_date DATE DEFAULT NULL AFTER loan_date");
+            $conn->exec("UPDATE staff_loans SET start_date = loan_date WHERE start_date IS NULL");
+        }
+
+        // Per-loan installment schedule: one row per installment with its own due date,
+        // amount and paid amount. Loan totals are kept in sync from these rows.
+        $conn->exec("CREATE TABLE IF NOT EXISTS staff_loan_installments (
+            id INT(11) NOT NULL AUTO_INCREMENT,
+            loan_id INT(11) NOT NULL,
+            seq INT(11) NOT NULL,
+            due_date DATE NOT NULL,
+            amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+            paid_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+            paid_date DATE DEFAULT NULL,
+            method VARCHAR(20) DEFAULT NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME DEFAULT NULL,
+            PRIMARY KEY (id),
+            KEY idx_sli_loan (loan_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+        // Backfill a schedule for any loan that does not have one yet.
+        $missing = $conn->query("SELECT l.id FROM staff_loans l LEFT JOIN staff_loan_installments i ON i.loan_id = l.id WHERE i.id IS NULL GROUP BY l.id")->fetchAll();
+        foreach ($missing as $row) { staff_loan_build_installments((int)$row['id']); }
 
         foreach ([['manage_staff', 'Manage staff, salaries and loans'], ['view_staff', 'View staff portal']] as $p) {
             $stmt = $conn->prepare("SELECT id FROM permissions WHERE permission_name = ?");
@@ -748,22 +778,135 @@ function delete_booking_cascade($bookingId) {
     }
 }
 
-// Outstanding (unrepaid) loan balance for a staff member.
-function staff_outstanding_loans($staffId) {
+// Outstanding (unrepaid) loan balance for a staff member. Pass a month (YYYY-MM) to
+// count only loans whose installments have already started by that month.
+function staff_outstanding_loans($staffId, $month = null) {
     global $conn;
     if (!$conn || $staffId <= 0) return 0.0;
     try {
-        $stmt = $conn->prepare("SELECT COALESCE(SUM(amount - repaid_amount),0) FROM staff_loans WHERE staff_id = ? AND status = 'open'");
-        $stmt->execute([$staffId]);
+        $sql = "SELECT COALESCE(SUM(amount - repaid_amount),0) FROM staff_loans WHERE staff_id = ? AND status = 'open'";
+        $params = [$staffId];
+        if ($month) { $sql .= " AND (start_date IS NULL OR DATE_FORMAT(start_date, '%Y-%m') <= ?)"; $params[] = $month; }
+        $stmt = $conn->prepare($sql);
+        $stmt->execute($params);
         return (float)$stmt->fetchColumn();
     } catch (Exception $e) { return 0.0; }
+}
+
+// (Re)builds the installment schedule for a loan from its amount, installment count
+// and first-installment month. Any already-repaid amount is preserved by marking the
+// oldest installments as paid. Used when a loan is created/edited and to backfill
+// loans that predate the schedule table.
+function staff_loan_build_installments($loanId) {
+    global $conn;
+    if (!$conn || $loanId <= 0) return;
+    try {
+        $stmt = $conn->prepare("SELECT id, amount, installments, start_date, loan_date, repaid_amount FROM staff_loans WHERE id = ?");
+        $stmt->execute([$loanId]);
+        $loan = $stmt->fetch();
+        if (!$loan) return;
+        $count = max(1, (int)$loan['installments']);
+        $total = round((float)$loan['amount'], 2);
+        $firstYmd = substr(($loan['start_date'] ?: $loan['loan_date']) ?: date('Y-m-d'), 0, 10);
+        $first = new DateTime($firstYmd);
+        $conn->prepare("DELETE FROM staff_loan_installments WHERE loan_id = ?")->execute([$loanId]);
+        $ins = $conn->prepare("INSERT INTO staff_loan_installments (loan_id, seq, due_date, amount) VALUES (?,?,?,?)");
+        $per = round($total / $count, 2);
+        $allocated = 0.0;
+        for ($seq = 1; $seq <= $count; $seq++) {
+            $amt = ($seq === $count) ? round($total - $allocated, 2) : $per;
+            if ($amt < 0) $amt = 0;
+            $due = (clone $first);
+            $due->modify('+' . ($seq - 1) . ' month');
+            $ins->execute([$loanId, $seq, $due->format('Y-m-d'), $amt]);
+            $allocated = round($allocated + $amt, 2);
+        }
+        $repaid = round((float)$loan['repaid_amount'], 2);
+        if ($repaid > 0) { staff_loan_apply_to_installments($loanId, $repaid, null, null); }
+    } catch (Exception $e) {}
+}
+
+// Credits up to $amount to a loan's installments (oldest unpaid first), recording the
+// paid date and method, then refreshes the loan's cached totals. Returns the amount applied.
+function staff_loan_apply_to_installments($loanId, $amount, $dateYmd = null, $method = 'cash') {
+    global $conn;
+    $amount = round((float)$amount, 2);
+    if (!$conn || $loanId <= 0 || $amount <= 0) return 0.0;
+    $applied = 0.0;
+    try {
+        $stmt = $conn->prepare("SELECT id, amount, paid_amount FROM staff_loan_installments WHERE loan_id = ? ORDER BY seq ASC, id ASC");
+        $stmt->execute([$loanId]);
+        $rows = $stmt->fetchAll();
+        if (!$rows) { staff_loan_build_installments($loanId); $stmt->execute([$loanId]); $rows = $stmt->fetchAll(); }
+        if (!$rows) return 0.0;
+        $date = $dateYmd ?: date('Y-m-d');
+        $upd = $conn->prepare("UPDATE staff_loan_installments SET paid_amount = ?, paid_date = ?, method = ?, updated_at = NOW() WHERE id = ?");
+        $remaining = $amount;
+        foreach ($rows as $r) {
+            if ($remaining <= 0) break;
+            $open = round((float)$r['amount'] - (float)$r['paid_amount'], 2);
+            if ($open <= 0) continue;
+            $take = min($open, $remaining);
+            $upd->execute([round((float)$r['paid_amount'] + $take, 2), $date, $method, $r['id']]);
+            $remaining = round($remaining - $take, 2);
+            $applied = round($applied + $take, 2);
+        }
+        if ($applied > 0) staff_loan_recompute($loanId);
+    } catch (Exception $e) {}
+    return round($applied, 2);
+}
+
+// Removes up to $amount of paid value from a loan's installments (newest paid first),
+// then refreshes the loan's cached totals. Returns the amount reversed.
+function staff_loan_reverse_from_installments($loanId, $amount) {
+    global $conn;
+    $amount = round((float)$amount, 2);
+    if (!$conn || $loanId <= 0 || $amount <= 0) return 0.0;
+    $reversed = 0.0;
+    try {
+        $stmt = $conn->prepare("SELECT id, paid_amount, paid_date, method FROM staff_loan_installments WHERE loan_id = ? AND paid_amount > 0 ORDER BY seq DESC, id DESC");
+        $stmt->execute([$loanId]);
+        $rows = $stmt->fetchAll();
+        if (!$rows) return 0.0;
+        $upd = $conn->prepare("UPDATE staff_loan_installments SET paid_amount = ?, paid_date = ?, method = ?, updated_at = NOW() WHERE id = ?");
+        $remaining = $amount;
+        foreach ($rows as $r) {
+            if ($remaining <= 0) break;
+            $paid = (float)$r['paid_amount'];
+            $take = min($paid, $remaining);
+            $newPaid = round(max($paid - $take, 0), 2);
+            if ($newPaid <= 0) { $upd->execute([0, null, null, $r['id']]); }
+            else { $upd->execute([$newPaid, $r['paid_date'], $r['method'], $r['id']]); }
+            $remaining = round($remaining - $take, 2);
+            $reversed = round($reversed + $take, 2);
+        }
+        if ($reversed > 0) staff_loan_recompute($loanId);
+    } catch (Exception $e) {}
+    return round($reversed, 2);
+}
+
+// Refreshes a loan's cached totals (amount, installment count, repaid amount, status)
+// from its installment schedule rows.
+function staff_loan_recompute($loanId) {
+    global $conn;
+    if (!$conn || $loanId <= 0) return;
+    try {
+        $stmt = $conn->prepare("SELECT COUNT(*) AS c, COALESCE(SUM(amount),0) AS a, COALESCE(SUM(paid_amount),0) AS p FROM staff_loan_installments WHERE loan_id = ?");
+        $stmt->execute([$loanId]);
+        $r = $stmt->fetch();
+        if (!$r || (int)$r['c'] === 0) return;
+        $a = round((float)$r['a'], 2); $p = round((float)$r['p'], 2);
+        $status = ($a > 0 && $p >= $a - 0.001) ? 'closed' : 'open';
+        $conn->prepare("UPDATE staff_loans SET amount = ?, installments = ?, repaid_amount = ?, status = ?, updated_at = NOW() WHERE id = ?")
+            ->execute([$a, (int)$r['c'], $p, $status, $loanId]);
+    } catch (Exception $e) {}
 }
 
 // Applies a loan deduction across a staff member's open loans. When there are
 // several loans, each loan is first repaid by at most one of its own installments
 // (so every loan is logged correctly); any leftover is then spread oldest-first.
 // Returns the amount actually deducted from loans.
-function staff_apply_loan_deduction($staffId, $amount) {
+function staff_apply_loan_deduction($staffId, $amount, $month = null) {
     global $conn;
     $amount = round((float)$amount, 2);
     if (!$conn || $staffId <= 0 || $amount <= 0) return 0.0;
@@ -771,13 +914,15 @@ function staff_apply_loan_deduction($staffId, $amount) {
     try {
         $sql = "SELECT id, amount, installments, repaid_amount FROM staff_loans
             WHERE staff_id = ? AND status = 'open' AND (amount - repaid_amount) > 0
-            ORDER BY loan_date ASC, id ASC";
+            AND (start_date IS NULL OR DATE_FORMAT(start_date, '%Y-%m') <= ?)";
+        $params = [$staffId, $month ?: date('Y-m')];
+        $sql .= " ORDER BY loan_date ASC, id ASC";
         $stmt = $conn->prepare($sql);
-        $upd = $conn->prepare("UPDATE staff_loans SET repaid_amount = ?, status = ?, updated_at = NOW() WHERE id = ?");
+        $paidDate = ($month ?: date('Y-m')) . '-01';
 
         // Pass 1: one installment per loan, oldest first.
         $remaining = $amount;
-        $stmt->execute([$staffId]);
+        $stmt->execute($params);
         foreach ($stmt->fetchAll() as $l) {
             if ($remaining <= 0) break;
             $rep = (float)$l['repaid_amount'];
@@ -787,15 +932,14 @@ function staff_apply_loan_deduction($staffId, $amount) {
             $installment = round($loanAmount / max(1, (int)$l['installments']), 2);
             $take = min($installment, $open, $remaining);
             if ($take <= 0) continue;
-            $newRep = round($rep + $take, 2);
-            $upd->execute([$newRep, $newRep >= $loanAmount - 0.001 ? 'closed' : 'open', $l['id']]);
+            staff_loan_apply_to_installments($l['id'], $take, $paidDate, 'salary');
             $remaining = round($remaining - $take, 2);
             $applied = round($applied + $take, 2);
         }
 
         // Pass 2: spread any leftover across the remaining balances.
         if ($remaining > 0) {
-            $stmt->execute([$staffId]);
+            $stmt->execute($params);
             foreach ($stmt->fetchAll() as $l) {
                 if ($remaining <= 0) break;
                 $rep = (float)$l['repaid_amount'];
@@ -803,8 +947,7 @@ function staff_apply_loan_deduction($staffId, $amount) {
                 $open = $loanAmount - $rep;
                 if ($open <= 0) continue;
                 $take = min($open, $remaining);
-                $newRep = round($rep + $take, 2);
-                $upd->execute([$newRep, $newRep >= $loanAmount - 0.001 ? 'closed' : 'open', $l['id']]);
+                staff_loan_apply_to_installments($l['id'], $take, $paidDate, 'salary');
                 $remaining = round($remaining - $take, 2);
                 $applied = round($applied + $take, 2);
             }
@@ -814,29 +957,29 @@ function staff_apply_loan_deduction($staffId, $amount) {
 }
 
 // Reverses a previously applied loan deduction (newest-first), used when a salary
-// expense is deleted so the affected loans reopen. Returns the amount reversed.
-function staff_reverse_loan_deduction($staffId, $amount) {
+// expense is deleted so the affected loans reopen. Pass the salary month so only
+// loans that were deductible in that month are touched. Returns the amount reversed.
+function staff_reverse_loan_deduction($staffId, $amount, $month = null) {
     global $conn;
     $amount = round((float)$amount, 2);
     if (!$conn || $staffId <= 0 || $amount <= 0) return 0.0;
     $reversed = 0.0;
     try {
-        $stmt = $conn->prepare("SELECT id, amount, repaid_amount FROM staff_loans
-            WHERE staff_id = ? AND repaid_amount > 0
-            ORDER BY loan_date DESC, id DESC");
-        $stmt->execute([$staffId]);
+        $sql = "SELECT id, amount, repaid_amount FROM staff_loans
+            WHERE staff_id = ? AND repaid_amount > 0";
+        $params = [$staffId];
+        if ($month) { $sql .= " AND (start_date IS NULL OR DATE_FORMAT(start_date, '%Y-%m') <= ?)"; $params[] = $month; }
+        $sql .= " ORDER BY loan_date DESC, id DESC";
+        $stmt = $conn->prepare($sql);
+        $stmt->execute($params);
         $loans = $stmt->fetchAll();
-        $upd = $conn->prepare("UPDATE staff_loans SET repaid_amount = ?, status = ?, updated_at = NOW() WHERE id = ?");
         $remaining = $amount;
         foreach ($loans as $l) {
             if ($remaining <= 0) break;
             $rep = (float)$l['repaid_amount'];
             if ($rep <= 0) continue;
-            $loanAmount = (float)$l['amount'];
             $take = min($rep, $remaining);
-            $newRep = round(max($rep - $take, 0), 2);
-            $status = $newRep >= $loanAmount - 0.001 ? 'closed' : 'open';
-            $upd->execute([$newRep, $status, $l['id']]);
+            staff_loan_reverse_from_installments($l['id'], $take);
             $remaining -= $take;
             $reversed += $take;
         }
@@ -846,13 +989,16 @@ function staff_reverse_loan_deduction($staffId, $amount) {
 
 // Default monthly loan deduction for a staff member: one installment per open loan,
 // capped by each loan's remaining balance (installments = 1 pays the loan off at once).
-function staff_monthly_due($staffId) {
+// Pass a month (YYYY-MM) to skip loans whose installments start later than that month.
+function staff_monthly_due($staffId, $month = null) {
     global $conn;
     if (!$conn || $staffId <= 0) return 0.0;
     try {
-        $stmt = $conn->prepare("SELECT COALESCE(SUM(LEAST(amount / GREATEST(installments,1), amount - repaid_amount)),0)
-            FROM staff_loans WHERE staff_id = ? AND status = 'open' AND (amount - repaid_amount) > 0");
-        $stmt->execute([$staffId]);
+        $sql = "SELECT COALESCE(SUM(LEAST(amount / GREATEST(installments,1), amount - repaid_amount)),0)
+            FROM staff_loans WHERE staff_id = ? AND status = 'open' AND (amount - repaid_amount) > 0
+            AND (start_date IS NULL OR DATE_FORMAT(start_date, '%Y-%m') <= ?)";
+        $stmt = $conn->prepare($sql);
+        $stmt->execute([$staffId, $month ?: date('Y-m')]);
         return round((float)$stmt->fetchColumn(), 2);
     } catch (Exception $e) { return 0.0; }
 }
@@ -889,7 +1035,8 @@ function staff_record_salary($staff, $month, $dateYmd, $deduction, $method = '',
     global $conn;
     $staffId = (int)$staff['id'];
     $salary = (float)$staff['monthly_salary'];
-    $outstanding = staff_outstanding_loans($staffId);
+    // Only loans whose installments have started by this month can be deducted.
+    $outstanding = staff_outstanding_loans($staffId, $month);
     $deduction = max(0.0, min(round((float)$deduction, 2), $salary, $outstanding));
     $net = round($salary - $deduction, 2);
     // Salary expense note is intentionally always in Arabic, per requirement.
@@ -902,7 +1049,7 @@ function staff_record_salary($staff, $month, $dateYmd, $deduction, $method = '',
         VALUES (?,?,?,?,?,?,?,?,NULL,?,?)")
         ->execute([$typeId, $dateYmd, $net, $deduction, $month, $note, $method, $reference, $staffId, $_SESSION['user_id'] ?? null]);
     $expId = (int)$conn->lastInsertId();
-    $applied = staff_apply_loan_deduction($staffId, $deduction);
+    $applied = staff_apply_loan_deduction($staffId, $deduction, $month);
     return ['expense_id' => $expId, 'applied' => $applied, 'net' => $net, 'deduction' => $deduction];
 }
 

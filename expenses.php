@@ -57,7 +57,7 @@ if (isset($_GET['delete']) && hasPermission('manage_expenses')) {
     $conn->prepare("DELETE FROM expenses WHERE id = ?")->execute([$delId]);
     $reopened = false;
     if ($exp && !empty($exp['staff_id']) && (float)$exp['loan_deduction'] > 0) {
-        $reopened = staff_reverse_loan_deduction((int)$exp['staff_id'], (float)$exp['loan_deduction']) > 0;
+        $reopened = staff_reverse_loan_deduction((int)$exp['staff_id'], (float)$exp['loan_deduction'], $exp['salary_month'] ?: null) > 0;
     }
     auditLog('delete', 'Expense', $delId, $exp ?: null);
     setFlash('success', $reopened ? t('st.loan_reversed_pending') : t('common.deleted'));

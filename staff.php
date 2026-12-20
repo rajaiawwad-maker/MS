@@ -70,7 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canManage) {
         $created = 0; $skipped = 0;
         foreach ($staffList as $s) {
             if (staff_salary_paid_for_month((int)$s['id'], $month)) { $skipped++; continue; }
-            staff_record_salary($s, $month, $date->format('Y-m-d'), staff_monthly_due((int)$s['id']));
+            staff_record_salary($s, $month, $date->format('Y-m-d'), staff_monthly_due((int)$s['id'], $month));
             $created++;
         }
         auditLog('pay_all', 'Staff', null, null, ['month' => $month, 'created' => $created, 'skipped' => $skipped]);
@@ -88,9 +88,15 @@ if (isset($_GET['deactivate']) && $canManage) {
     redirect(SITE_URL . '/staff.php');
 }
 
+// monthly_due / due_outstanding only count loans whose installments have started by
+// the current month, so the Pay Salary dialog never deducts a future-start loan.
+$curMonth = date('Y-m');
 $rows = $conn->query("SELECT s.*,
     (SELECT COALESCE(SUM(amount - repaid_amount),0) FROM staff_loans WHERE staff_id = s.id AND status = 'open') AS outstanding,
-    (SELECT COALESCE(SUM(LEAST(amount / GREATEST(installments,1), amount - repaid_amount)),0) FROM staff_loans WHERE staff_id = s.id AND status = 'open' AND (amount - repaid_amount) > 0) AS monthly_due,
+    (SELECT COALESCE(SUM(amount - repaid_amount),0) FROM staff_loans WHERE staff_id = s.id AND status = 'open'
+        AND (start_date IS NULL OR DATE_FORMAT(start_date, '%Y-%m') <= '$curMonth')) AS due_outstanding,
+    (SELECT COALESCE(SUM(LEAST(amount / GREATEST(installments,1), amount - repaid_amount)),0) FROM staff_loans WHERE staff_id = s.id AND status = 'open' AND (amount - repaid_amount) > 0
+        AND (start_date IS NULL OR DATE_FORMAT(start_date, '%Y-%m') <= '$curMonth')) AS monthly_due,
     (SELECT COUNT(*) FROM staff_loans WHERE staff_id = s.id) AS loan_count
     FROM staff s ORDER BY s.active DESC, s.name ASC")->fetchAll();
 $salaryTypeId = staff_salary_expense_type_id();
@@ -250,7 +256,7 @@ function payRecompute() {
 function openPay(id) {
     var r = staffRows.find(x => x.id == id); if (!r) return;
     paySalary = parseFloat(r.monthly_salary) || 0;
-    payOutstanding = parseFloat(r.outstanding) || 0;
+    payOutstanding = parseFloat(r.due_outstanding) || 0;
     var due = Math.min(parseFloat(r.monthly_due) || 0, paySalary, payOutstanding);
     $('#pay_staff_id').val(id); $('#pay_staff_name').text(r.name);
     $('#pay_base').val(paySalary.toFixed(2)); $('#pay_outstanding').val(payOutstanding.toFixed(2));

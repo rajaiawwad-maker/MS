@@ -57,15 +57,15 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
     header('Expires: 0');
     echo "\xEF\xBB\xBF";
     $out = fopen('php://output', 'w');
-    fputcsv($out, [t('st.name'), t('th.date'), t('st.loan_amount'), t('st.installments'), t('st.installment_amount'), t('st.paid_amount'), t('th.outstanding'), t('th.status')]);
+    fputcsv($out, [t('st.name'), t('th.date'), t('st.start_date'), t('st.loan_amount'), t('st.installments'), t('st.installment_amount'), t('st.paid_amount'), t('th.outstanding'), t('th.status')]);
     foreach ($detail as $r) {
         $inst = max(1, (int)$r['installments']);
         $outstanding = (float)$r['amount'] - (float)$r['repaid_amount'];
-        fputcsv($out, [$r['staff_name'], $r['loan_date'], $r['amount'], $inst, round((float)$r['amount'] / $inst, 2),
+        fputcsv($out, [$r['staff_name'], $r['loan_date'], $r['start_date'] ?: $r['loan_date'], $r['amount'], $inst, round((float)$r['amount'] / $inst, 2),
             $r['repaid_amount'], $outstanding, $r['status'] === 'open' ? t('st.loan_open') : t('st.loan_closed')]);
     }
     fputcsv($out, []);
-    fputcsv($out, [t('rep.totals'), '', $totAmount, $totInst, '', $totPaid, $totOut]);
+    fputcsv($out, [t('rep.totals'), '', '', $totAmount, $totInst, '', $totPaid, $totOut]);
     fclose($out);
     exit;
 }
@@ -147,17 +147,18 @@ echo flashMessages();
             <div class="card-header"><i class="fas fa-hand-holding-usd mr-2"></i><?= te('rep.loan_detail') ?></div>
             <div class="card-body p-0"><div class="table-responsive">
             <table class="table table-striped mb-0"><thead><tr>
-                <th><?= te('th.date') ?></th><th><?= te('st.name') ?></th><th class="text-right"><?= te('st.loan_amount') ?></th>
+                <th><?= te('th.date') ?></th><th><?= te('st.start_date') ?></th><th><?= te('st.name') ?></th><th class="text-right"><?= te('st.loan_amount') ?></th>
                 <th class="text-center"><?= te('st.installments') ?></th><th class="text-right"><?= te('st.paid_amount') ?></th>
                 <th class="text-right"><?= te('th.outstanding') ?></th><th><?= te('th.status') ?></th>
             </tr></thead><tbody>
-            <?php if (empty($detail)): ?><tr><td colspan="7" class="text-center text-muted py-5"><?= te('st.no_loans') ?></td></tr>
+            <?php if (empty($detail)): ?><tr><td colspan="8" class="text-center text-muted py-5"><?= te('st.no_loans') ?></td></tr>
             <?php else: foreach ($detail as $r):
                 $inst = max(1, (int)$r['installments']);
                 $per = (float)$r['amount'] / $inst;
                 $outstanding = (float)$r['amount'] - (float)$r['repaid_amount']; ?>
                 <tr>
                     <td><?= formatDate($r['loan_date']) ?></td>
+                    <td><?= formatDate($r['start_date'] ?: $r['loan_date']) ?></td>
                     <td><?= e($r['staff_name']) ?></td>
                     <td class="text-right"><?= formatMoney($r['amount']) ?></td>
                     <td class="text-center"><?= (int)$inst ?><div class="small text-muted"><?= te('st.installment_amount') ?>: <?= formatMoney($per) ?></div></td>
@@ -167,7 +168,7 @@ echo flashMessages();
                 </tr>
             <?php endforeach; endif; ?>
             </tbody><tfoot><tr class="bg-light font-weight-bold">
-                <td colspan="2" class="text-right"><?= te('rep.totals') ?></td>
+                <td colspan="3" class="text-right"><?= te('rep.totals') ?></td>
                 <td class="text-right text-primary"><?= formatMoney($totAmount) ?></td>
                 <td class="text-center"><?= (int)$totInst ?></td>
                 <td class="text-right text-success"><?= formatMoney($totPaid) ?></td>
