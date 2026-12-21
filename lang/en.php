@@ -1031,6 +1031,18 @@ return [
     'cal.kpi_expenses'       => 'Expenses',
     'cal.kpi_net'            => 'Net',
     'cal.kpi_rak'            => 'DJ RAK',
+    'cal.share_whatsapp'     => 'Share Schedule',
+    'cal.share_title'        => 'Staff Schedule',
+    'cal.share_sched_title'  => 'Staff Schedule',
+    'cal.share_hint'         => 'Pick the dates you need, then copy the text or open WhatsApp to send it to your staff group.',
+    'cal.share_from'         => 'From',
+    'cal.share_to'           => 'To',
+    'cal.share_generate'     => 'Generate',
+    'cal.share_copy'         => 'Copy',
+    'cal.share_copied'       => 'Copied!',
+    'cal.share_open'         => 'Open WhatsApp',
+    'cal.share_empty'        => 'No bookings this month.',
+    'cal.share_no_location'  => 'No location set',
 
     // ====== CONFIRM PAGE MISSING ======
     'cf.title'               => 'Booking Confirmation',

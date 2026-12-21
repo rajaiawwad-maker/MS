@@ -50,6 +50,25 @@ function handle_bookings_list($params) {
     $page = $params['page'] ?? 1;
     $per_page = $params['per_page'] ?? 20;
     $result = api_paginate($sql, $args, $page, $per_page);
+    // Opt-in: attach each booking's items (used by the mobile staff schedule).
+    if (!empty($params['with_items']) && !empty($result['data'])) {
+        $rows = $result['data'];
+        $ids = array_column($rows, 'id');
+        $in = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = $conn->prepare("SELECT bi.booking_id, bi.quantity, it.name AS item_type_name
+            FROM booking_items bi LEFT JOIN item_types it ON bi.item_type_id = it.id
+            WHERE bi.booking_id IN ($in) ORDER BY it.name");
+        $stmt->execute($ids);
+        $grouped = [];
+        foreach ($stmt->fetchAll() as $item) {
+            $grouped[(int)$item['booking_id']][] = $item;
+        }
+        foreach ($rows as &$row) {
+            $row['items'] = $grouped[(int)$row['id']] ?? [];
+        }
+        unset($row);
+        $result['data'] = $rows;
+    }
     api_success($result['data'], 'OK', 200, $result['pagination']);
 }
 

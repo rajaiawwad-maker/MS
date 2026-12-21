@@ -928,6 +928,18 @@ return [
     'cal.kpi_expenses'       => 'المصروفات',
     'cal.kpi_net'            => 'الصافي',
     'cal.kpi_rak'            => 'ديجي راك',
+    'cal.share_whatsapp'     => 'مشاركة الجدول',
+    'cal.share_title'        => 'جدول العمل',
+    'cal.share_sched_title'  => 'جدول العمل',
+    'cal.share_hint'         => 'اختر التواريخ المطلوبة ثم انسخ النص أو افتح واتساب لإرساله إلى مجموعة الموظفين.',
+    'cal.share_from'         => 'من',
+    'cal.share_to'           => 'إلى',
+    'cal.share_generate'     => 'توليد',
+    'cal.share_copy'         => 'نسخ',
+    'cal.share_copied'       => 'تم النسخ!',
+    'cal.share_open'         => 'فتح واتساب',
+    'cal.share_empty'        => 'لا توجد حجوزات هذا الشهر.',
+    'cal.share_no_location'  => 'بدون موقع',
 
     // ====== CONFIRM PAGE MISSING ======
     'cf.title'               => 'تأكيد الحجز',

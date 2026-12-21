@@ -1,12 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
+  Clipboard,
+  Linking,
   Modal,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  ToastAndroid,
   View,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -15,10 +20,11 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { api, firstErrorMessage } from '../lib/api';
 import { formatDate, formatMoney, fromApiDate, toApiDate, todayApiDate } from '../lib/formatters';
 import { useT } from '../lib/i18n';
-import { useStore } from '../lib/store';
+import { hasPermission, useStore } from '../lib/store';
 import { bookingStatusColor, colors, radius, spacing } from '../theme';
 import type { Booking, DashboardStats } from '../types';
-import { Badge, SegmentedField } from '../components/ui';
+import { Badge, Button, SegmentedField } from '../components/ui';
+import { DateField } from '../components/fields';
 import type { RootStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
@@ -88,6 +94,18 @@ export default function DashboardScreen() {
     [monthCursor],
   );
 
+  const canShareSchedule = hasPermission('send_whatsapp');
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareFrom, setShareFrom] = useState<Date>(() => monthStart);
+  const [shareTo, setShareTo] = useState<Date>(() => monthEnd);
+  const [shareBookings, setShareBookings] = useState<Booking[] | null>(null);
+  const [shareRange, setShareRange] = useState<{ from: Date; to: Date }>({
+    from: monthStart,
+    to: monthEnd,
+  });
+  const [shareBusy, setShareBusy] = useState(false);
+  const [shareError, setShareError] = useState<string | null>(null);
+
   const periodRange = useMemo(() => {
     const now = new Date();
     if (period === 'year') {
@@ -132,6 +150,148 @@ export default function DashboardScreen() {
       setScheduleLoading(false);
     }
   }, []);
+
+  const buildShareText = useCallback(
+    (bookings: Booking[], from: Date, to: Date) => {
+      const byLocation: Record<string, Booking[]> = {};
+      bookings.forEach(booking => {
+        const key = (booking.location ?? '').trim();
+        if (!byLocation[key]) {
+          byLocation[key] = [];
+        }
+        byLocation[key].push(booking);
+      });
+      const rangeLabel =
+        toApiDate(from) === toApiDate(to)
+          ? formatDate(toApiDate(from))
+          : `${formatDate(toApiDate(from))} -> ${formatDate(toApiDate(to))}`;
+      const lines = [`${t('scheduleTitle')} (${rangeLabel})`];
+      Object.keys(byLocation)
+        .sort((a, b) => a.localeCompare(b))
+        .forEach(location => {
+          lines.push('');
+          lines.push(`📍 ${location === '' ? t('noLocation') : location}`);
+          byLocation[location]
+            .slice()
+            .sort((a, b) => a.date_from.localeCompare(b.date_from))
+            .forEach(booking => {
+              lines.push(`📅 ${formatDate(booking.date_from)}`);
+              (booking.items ?? []).forEach(item => {
+                lines.push(`- ${item.quantity} x ${item.item_type_name ?? `#${item.item_type_id}`}`);
+              });
+            });
+        });
+      return lines.join('\n');
+    },
+    [t],
+  );
+
+  const shareGroups = useMemo(() => {
+    if (!shareBookings) {
+      return [];
+    }
+    const byLocation: Record<string, Booking[]> = {};
+    shareBookings.forEach(booking => {
+      const key = (booking.location ?? '').trim();
+      if (!byLocation[key]) {
+        byLocation[key] = [];
+      }
+      byLocation[key].push(booking);
+    });
+    return Object.keys(byLocation)
+      .sort((a, b) => a.localeCompare(b))
+      .map(location => ({
+        key: location,
+        label: location === '' ? t('noLocation') : location,
+        entries: byLocation[location]
+          .slice()
+          .sort((a, b) => a.date_from.localeCompare(b.date_from))
+          .map(booking => ({
+            dateLabel: formatDate(booking.date_from),
+            items: (booking.items ?? []).map(
+              item => `${item.quantity} x ${item.item_type_name ?? `#${item.item_type_id}`}`,
+            ),
+          })),
+      }));
+  }, [shareBookings, t]);
+
+  const shareText = useMemo(
+    () => (shareBookings ? buildShareText(shareBookings, shareRange.from, shareRange.to) : ''),
+    [shareBookings, shareRange, buildShareText],
+  );
+
+  const shareEmpty = shareBookings !== null && shareBookings.length === 0;
+
+  const generateShare = useCallback(
+    async (from: Date, to: Date) => {
+      setShareBusy(true);
+      setShareError(null);
+      try {
+        const result = await api.getList<Booking>('/bookings', {
+          active_from: toApiDate(from),
+          active_to: toApiDate(to),
+          with_items: 1,
+          per_page: 100,
+        });
+        const bookings = result.data.filter(booking => booking.status !== 'Canceled');
+        setShareBookings(bookings);
+        setShareRange({ from, to });
+      } catch (err) {
+        setShareError(firstErrorMessage(err));
+        setShareBookings(null);
+      } finally {
+        setShareBusy(false);
+      }
+    },
+    [],
+  );
+
+  const openShare = useCallback(() => {
+    setShareFrom(monthStart);
+    setShareTo(monthEnd);
+    setShareOpen(true);
+    void generateShare(monthStart, monthEnd);
+  }, [generateShare, monthStart, monthEnd]);
+
+  const changeShareFrom = (date: Date) => {
+    setShareFrom(date);
+    setShareTo(date);
+  };
+
+  const changeShareTo = (date: Date) => {
+    setShareTo(date.getTime() < shareFrom.getTime() ? shareFrom : date);
+  };
+
+  const copyShareText = () => {
+    if (!shareText) {
+      return;
+    }
+    Clipboard.setString(shareText);
+    if (Platform.OS === 'android') {
+      ToastAndroid.show(t('copiedText'), ToastAndroid.SHORT);
+    } else {
+      Alert.alert(t('shareSchedule'), t('copiedText'));
+    }
+  };
+
+  const openWhatsAppShare = async () => {
+    if (!shareText) {
+      return;
+    }
+    const message = encodeURIComponent(shareText);
+    const appUrl = `whatsapp://send?text=${message}`;
+    const webUrl = `https://wa.me/?text=${message}`;
+    try {
+      const supported = await Linking.canOpenURL(appUrl);
+      await Linking.openURL(supported ? appUrl : webUrl);
+    } catch {
+      try {
+        await Linking.openURL(webUrl);
+      } catch {
+        Alert.alert(t('error'), 'Could not open WhatsApp');
+      }
+    }
+  };
 
   useEffect(() => {
     void load().finally(() => setLoading(false));
@@ -291,7 +451,15 @@ export default function DashboardScreen() {
           ))}
         </View>
 
-        <Text style={styles.section}>{t('schedule')}</Text>
+        <View style={styles.sectionRow}>
+          <Text style={styles.section}>{t('schedule')}</Text>
+          {canShareSchedule ? (
+            <Pressable onPress={openShare} style={styles.shareButton} hitSlop={6}>
+              <Ionicons name="logo-whatsapp" size={16} color={colors.whatsapp} />
+              <Text style={styles.shareButtonText}>{t('shareSchedule')}</Text>
+            </Pressable>
+          ) : null}
+        </View>
         <View style={styles.calendarCard}>
           <View style={styles.calendarHeader}>
             <Pressable style={styles.calNav} onPress={() => changeMonth(-1)} hitSlop={8}>
@@ -502,6 +670,96 @@ export default function DashboardScreen() {
           </Pressable>
         </Pressable>
       </Modal>
+
+      <Modal
+        visible={shareOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShareOpen(false)}
+      >
+        <View style={styles.sheetBackdrop}>
+          <Pressable style={styles.sheetDismiss} onPress={() => setShareOpen(false)} />
+          <View style={styles.shareSheet}>
+            <View style={styles.sheetHandle} />
+            <View style={styles.shareHeader}>
+              <Text style={styles.shareTitle}>{t('shareSchedule')}</Text>
+              <Pressable onPress={() => setShareOpen(false)} hitSlop={8}>
+                <Ionicons name="close" size={22} color={colors.muted} />
+              </Pressable>
+            </View>
+            <Text style={styles.shareHint}>{t('shareScheduleHint')}</Text>
+
+            <View style={styles.shareDates}>
+              <DateField
+                label={t('dateFrom')}
+                value={shareFrom}
+                onChange={changeShareFrom}
+                style={styles.shareDateField}
+              />
+              <DateField
+                label={t('dateTo')}
+                value={shareTo}
+                onChange={changeShareTo}
+                style={styles.shareDateField}
+              />
+            </View>
+
+            <Button
+              title={t('generate')}
+              variant="primary"
+              loading={shareBusy}
+              onPress={() => void generateShare(shareFrom, shareTo)}
+            />
+            {shareError ? <Text style={styles.shareError}>{shareError}</Text> : null}
+
+            <ScrollView
+              style={styles.sharePreview}
+              contentContainerStyle={styles.sharePreviewContent}
+              nestedScrollEnabled
+            >
+              {shareEmpty ? (
+                <Text style={styles.shareEmpty}>{t('noSchedule')}</Text>
+              ) : (
+                shareGroups.map(group => (
+                  <View key={group.key} style={styles.shareGroup}>
+                    <View style={styles.shareGroupHeader}>
+                      <Ionicons name="location-outline" size={16} color={colors.primary} />
+                      <Text style={styles.shareGroupTitle}>{group.label}</Text>
+                    </View>
+                    {group.entries.map((entry, index) => (
+                      <View key={`${group.key}-${index}`} style={styles.shareEntry}>
+                        <Text style={styles.shareEntryDate}>{entry.dateLabel}</Text>
+                        {entry.items.map((item, itemIndex) => (
+                          <Text key={itemIndex} style={styles.shareEntryItem}>
+                            {item}
+                          </Text>
+                        ))}
+                      </View>
+                    ))}
+                  </View>
+                ))
+              )}
+            </ScrollView>
+
+            <View style={styles.shareActions}>
+              <Button
+                title={t('copy')}
+                variant="outline"
+                disabled={!shareText}
+                onPress={copyShareText}
+                style={styles.shareAction}
+              />
+              <Button
+                title={t('shareWhatsapp')}
+                variant="whatsapp"
+                disabled={!shareText}
+                onPress={() => void openWhatsAppShare()}
+                style={styles.shareAction}
+              />
+            </View>
+          </View>
+        </View>
+      </Modal>
     </>
   );
 }
@@ -572,6 +830,137 @@ const styles = StyleSheet.create({
     color: colors.muted,
     marginTop: spacing.lg,
     marginBottom: spacing.sm,
+  },
+  sectionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  shareButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    borderWidth: 1,
+    borderColor: colors.whatsapp,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    marginBottom: spacing.sm,
+  },
+  shareButtonText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.whatsapp,
+  },
+  sheetBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(2, 6, 23, 0.72)',
+    justifyContent: 'flex-end',
+  },
+  sheetDismiss: {
+    flex: 1,
+  },
+  shareSheet: {
+    backgroundColor: colors.card,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.xl,
+    maxHeight: '88%',
+  },
+  sheetHandle: {
+    alignSelf: 'center',
+    width: 40,
+    height: 4,
+    borderRadius: radius.pill,
+    backgroundColor: colors.border,
+    marginBottom: spacing.md,
+  },
+  shareHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.sm,
+  },
+  shareTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  shareHint: {
+    fontSize: 12,
+    color: colors.muted,
+    marginBottom: spacing.md,
+  },
+  shareDates: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  shareDateField: {
+    width: '48%',
+    marginBottom: spacing.md,
+  },
+  shareError: {
+    color: colors.danger,
+    fontSize: 13,
+    marginTop: spacing.sm,
+  },
+  sharePreview: {
+    marginTop: spacing.md,
+    maxHeight: 300,
+    flexShrink: 1,
+  },
+  sharePreviewContent: {
+    paddingBottom: spacing.xs,
+  },
+  shareEmpty: {
+    color: colors.muted,
+    fontSize: 14,
+    paddingVertical: spacing.lg,
+    textAlign: 'center',
+  },
+  shareGroup: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    backgroundColor: colors.bg,
+    padding: spacing.md,
+    marginBottom: spacing.sm,
+  },
+  shareGroupHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginBottom: spacing.xs,
+  },
+  shareGroupTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  shareEntry: {
+    marginTop: spacing.xs,
+    paddingLeft: spacing.xs,
+  },
+  shareEntryDate: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.text,
+  },
+  shareEntryItem: {
+    fontSize: 13,
+    color: colors.muted,
+    lineHeight: 19,
+    paddingLeft: spacing.sm,
+  },
+  shareActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  shareAction: {
+    flex: 1,
   },
   monthSummary: {
     flexDirection: 'row',

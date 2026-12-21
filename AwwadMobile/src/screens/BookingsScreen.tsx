@@ -50,6 +50,32 @@ function paymentStatusLabel(
   }
 }
 
+// Accepts dd/mm/yyyy (the app's display format), d/m/yyyy or yyyy-mm-dd and
+// returns an ISO yyyy-mm-dd string so the API can filter by event date.
+function parseSearchDate(input: string): string | null {
+  const s = input.trim();
+  if (!s) {
+    return null;
+  }
+  const two = (n: number) => String(n).padStart(2, '0');
+  const build = (year: number, month: number, day: number): string | null => {
+    const d = new Date(year, month - 1, day);
+    if (d.getFullYear() === year && d.getMonth() === month - 1 && d.getDate() === day) {
+      return `${year}-${two(month)}-${two(day)}`;
+    }
+    return null;
+  };
+  let m = s.match(/^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4})$/);
+  if (m) {
+    return build(Number(m[3]), Number(m[2]), Number(m[1]));
+  }
+  m = s.match(/^(\d{4})[/\-.](\d{1,2})[/\-.](\d{1,2})$/);
+  if (m) {
+    return build(Number(m[1]), Number(m[2]), Number(m[3]));
+  }
+  return null;
+}
+
 export default function BookingsScreen() {
   const t = useT();
   const navigation = useNavigation<Nav>();
@@ -67,8 +93,13 @@ export default function BookingsScreen() {
   const fetchPage = useCallback(
     async (nextPage: number, replace: boolean, q: string, statusFilter: BookingStatus | null) => {
       const params: Record<string, unknown> = { page: nextPage, per_page: 20 };
-      if (q.trim()) {
-        params.q = q.trim();
+      const trimmed = q.trim();
+      const isoDate = parseSearchDate(trimmed);
+      if (isoDate) {
+        params.active_from = isoDate;
+        params.active_to = isoDate;
+      } else if (trimmed) {
+        params.q = trimmed;
       }
       if (statusFilter) {
         params.status = statusFilter;
@@ -125,6 +156,13 @@ export default function BookingsScreen() {
     }
   }, [loadingMore, hasMore, loading, refreshing, fetchPage, page, query, status]);
 
+  const searchDate = parseSearchDate(query);
+
+  const clearDateSearch = () => {
+    setQuery('');
+    void reload('', status);
+  };
+
   const renderItem = ({ item }: { item: Booking }) => {
     const payLabel = paymentStatusLabel(t, item.payment_status);
     return (
@@ -155,18 +193,26 @@ export default function BookingsScreen() {
   return (
     <View style={styles.screen}>
       <View style={styles.searchBar}>
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder={t('search')}
-          placeholderTextColor={colors.muted}
-          style={styles.searchInput}
-          onSubmitEditing={() => void reload(query, status)}
-          returnKeyType="search"
-        />
-        <Pressable style={styles.searchButton} onPress={() => void reload(query, status)}>
-          <Text style={styles.searchButtonText}>{t('search')}</Text>
-        </Pressable>
+        <View style={styles.searchRow}>
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder={t('searchBookings')}
+            placeholderTextColor={colors.muted}
+            style={styles.searchInput}
+            onSubmitEditing={() => void reload(query, status)}
+            returnKeyType="search"
+          />
+          <Pressable style={styles.searchButton} onPress={() => void reload(query, status)}>
+            <Text style={styles.searchButtonText}>{t('search')}</Text>
+          </Pressable>
+        </View>
+        {searchDate ? (
+          <Pressable style={styles.dateChip} onPress={clearDateSearch}>
+            <Text style={styles.dateChipText}>📅 {formatDate(searchDate)}</Text>
+            <Text style={styles.dateChipClear}>✕</Text>
+          </Pressable>
+        ) : null}
       </View>
 
       <ScrollView
@@ -227,12 +273,35 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
   },
   searchBar: {
-    flexDirection: 'row',
     padding: spacing.md,
-    gap: spacing.sm,
     backgroundColor: colors.card,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
+  },
+  searchRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  dateChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primarySoft,
+  },
+  dateChipText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.primary,
+  },
+  dateChipClear: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.primary,
   },
   searchInput: {
     flex: 1,

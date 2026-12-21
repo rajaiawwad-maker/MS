@@ -31,6 +31,65 @@ $stmt = $conn->prepare("SELECT b.*, c.name as client_name, c.phone as client_pho
 $stmt->execute($params);
 $bookings = $stmt->fetchAll();
 
+// Staff WhatsApp schedule: the manager picks a date range (defaults to the displayed
+// month), then the bookings are grouped by location (no prices).
+$staffScheduleText = '';
+$shareFromYmd = $monthStart;
+$shareToYmd = $monthEnd;
+if (hasPermission('send_whatsapp')) {
+    $parseShareDate = function ($s) {
+        $s = trim((string)$s);
+        if ($s === '') return null;
+        foreach (['d/m/Y', 'Y-m-d'] as $f) { $d = DateTime::createFromFormat($f, $s); if ($d) return $d; }
+        return null;
+    };
+    $fromD = $parseShareDate($_GET['wa_from'] ?? '') ?: new DateTime($monthStart);
+    $toD   = $parseShareDate($_GET['wa_to'] ?? '') ?: new DateTime($monthEnd);
+    if ($toD < $fromD) $toD = clone $fromD;
+    $shareFromYmd = $fromD->format('Y-m-d');
+    $shareToYmd = $toD->format('Y-m-d');
+
+    $shareWhere = ["b.date_from <= ? AND b.date_to >= ?"]; $shareParams = [$shareToYmd, $shareFromYmd];
+    if ($statusFilter !== '') { $shareWhere[] = "b.status = ?"; $shareParams[] = $statusFilter; }
+    $st = $conn->prepare("SELECT b.* FROM bookings b WHERE " . implode(' AND ', $shareWhere) . " ORDER BY b.date_from, b.location");
+    $st->execute($shareParams);
+    $shareBookings = $st->fetchAll();
+
+    // Items per booking, for the schedule text.
+    $itemsByBooking = [];
+    if ($shareBookings) {
+        $ids = array_column($shareBookings, 'id');
+        $in = implode(',', array_fill(0, count($ids), '?'));
+        $st = $conn->prepare("SELECT bi.booking_id, bi.quantity, it.name
+            FROM booking_items bi INNER JOIN item_types it ON bi.item_type_id = it.id
+            WHERE bi.booking_id IN ($in) ORDER BY it.name");
+        $st->execute($ids);
+        foreach ($st->fetchAll() as $r) { $itemsByBooking[(int)$r['booking_id']][] = $r; }
+    }
+
+    $byLoc = [];
+    foreach ($shareBookings as $b) { $byLoc[$b['location']][] = $b; }
+    ksort($byLoc);
+    $rangeLabel = ($shareFromYmd === $shareToYmd)
+        ? formatDate($shareFromYmd)
+        : formatDate($shareFromYmd) . ' -> ' . formatDate($shareToYmd);
+    $lines = [getSetting('company_name', 'DJ RAK') . ' - ' . t('cal.share_sched_title') . ' (' . $rangeLabel . ')'];
+    foreach ($byLoc as $loc => $locBookings) {
+        $lines[] = '';
+        $lines[] = "\xF0\x9F\x93\x8D " . ($loc === '' ? t('cal.share_no_location') : $loc);
+        foreach ($locBookings as $b) {
+            $dates = ($b['date_from'] === $b['date_to'])
+                ? formatDate($b['date_from'])
+                : formatDate($b['date_from']) . ' -> ' . formatDate($b['date_to']);
+            $lines[] = "\xF0\x9F\x93\x85 " . trim($dates);
+            foreach ($itemsByBooking[(int)$b['id']] ?? [] as $it) {
+                $lines[] = '- ' . (int)$it['quantity'] . ' x ' . $it['name'];
+            }
+        }
+    }
+    $staffScheduleText = $byLoc ? trim(implode("\n", $lines)) : t('cal.share_empty');
+}
+
 $startTs = $firstDay - (($firstDow - 1) * 86400);
 $endTs = $startTs + (42 * 86400) - 1;
 
@@ -64,6 +123,9 @@ echo flashMessages();
         <p class="page-subtitle"><?= te('title.calendar_sub_standalone') ?></p>
     </div>
     <div class="col-md-7 text-md-right">
+        <?php if (hasPermission('send_whatsapp')): ?>
+        <button type="button" class="btn btn-sm btn-whatsapp mr-2" data-toggle="modal" data-target="#waScheduleModal"><i class="fab fa-whatsapp mr-1"></i> <?= te('cal.share_whatsapp') ?></button>
+        <?php endif; ?>
         <div class="btn-group mr-2">
             <?php foreach (['month'=>'cal.view_month','week'=>'cal.view_week','day'=>'cal.view_day'] as $k=>$l): ?>
                 <a href="?view=<?= $k ?>&month=<?= $month ?>&year=<?= $year ?>&status=<?= e($statusFilter) ?>" class="btn btn-outline-secondary <?= $view === $k ? 'active' : '' ?>"><?= te($l) ?></a>
@@ -154,4 +216,63 @@ echo flashMessages();
         ?>
     </div>
 </div>
+<?php if (hasPermission('send_whatsapp')): ?>
+<div class="modal fade" id="waScheduleModal" tabindex="-1">
+<div class="modal-dialog modal-lg modal-dialog-centered">
+<div class="modal-content">
+<div class="modal-header"><h5 class="modal-title"><i class="fab fa-whatsapp mr-2"></i><?= te('cal.share_title') ?></h5><button type="button" class="close" data-dismiss="modal">&times;</button></div>
+<div class="modal-body">
+<p class="text-muted small mb-2"><?= te('cal.share_hint') ?></p>
+<form method="GET" class="form-inline mb-3">
+    <input type="hidden" name="view" value="<?= e($view) ?>">
+    <input type="hidden" name="month" value="<?= $month ?>">
+    <input type="hidden" name="year" value="<?= $year ?>">
+    <?php if ($statusFilter !== ''): ?><input type="hidden" name="status" value="<?= e($statusFilter) ?>"><?php endif; ?>
+    <label class="mr-1 mb-0 small"><?= te('cal.share_from') ?></label>
+    <input name="wa_from" class="form-control form-control-sm datepicker mr-2" value="<?= e(formatDate($shareFromYmd)) ?>" autocomplete="off" style="width:130px">
+    <label class="mr-1 mb-0 small"><?= te('cal.share_to') ?></label>
+    <input name="wa_to" class="form-control form-control-sm datepicker mr-2" value="<?= e(formatDate($shareToYmd)) ?>" autocomplete="off" style="width:130px">
+    <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-sync-alt mr-1"></i><?= te('cal.share_generate') ?></button>
+</form>
+<textarea id="waScheduleText" class="form-control" rows="14" readonly><?= e($staffScheduleText) ?></textarea>
+</div>
+<div class="modal-footer">
+<button type="button" class="btn btn-outline-secondary" id="waScheduleCopy"><i class="far fa-copy mr-1"></i><?= te('cal.share_copy') ?></button>
+<a href="#" target="_blank" rel="noopener" class="btn btn-whatsapp" id="waScheduleOpen"><i class="fab fa-whatsapp mr-1"></i><?= te('cal.share_open') ?></a>
+</div>
+</div></div></div>
+<script nonce="<?= csp_nonce() ?>">
+$(function() {
+    var waText = <?= json_encode($staffScheduleText, JSON_UNESCAPED_UNICODE) ?>;
+    var copyLabel = <?= json_encode(te('cal.share_copy')) ?>;
+    $('#waScheduleOpen').attr('href', 'https://wa.me/?text=' + encodeURIComponent(waText));
+<?php if (isset($_GET['wa_from']) || isset($_GET['wa_to'])): ?>
+    $('#waScheduleModal').modal('show');
+<?php endif; ?>
+    // Picking the "From" date defaults the "To" date to the same day.
+    setTimeout(function() {
+        var fromEl = document.querySelector('#waScheduleModal [name="wa_from"]');
+        var toEl = document.querySelector('#waScheduleModal [name="wa_to"]');
+        if (fromEl && fromEl._flatpickr && toEl && toEl._flatpickr) {
+            fromEl._flatpickr.set('onChange', function(selectedDates, dateStr) {
+                if (dateStr) toEl._flatpickr.setDate(dateStr, true);
+            });
+        }
+    }, 0);
+    $('#waScheduleCopy').on('click', function() {
+        var $btn = $(this);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(waText).catch(function() {});
+        } else {
+            var ta = document.getElementById('waScheduleText');
+            ta.removeAttribute('readonly'); ta.select();
+            try { document.execCommand('copy'); } catch (e) {}
+            ta.setAttribute('readonly', 'readonly');
+        }
+        $btn.html('<i class="fas fa-check mr-1"></i>' + <?= json_encode(te('cal.share_copied')) ?>);
+        setTimeout(function() { $btn.html('<i class="far fa-copy mr-1"></i>' + copyLabel); }, 1500);
+    });
+});
+</script>
+<?php endif; ?>
 <?php include SITE_PATH . '/includes/footer.php'; ?>

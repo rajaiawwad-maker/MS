@@ -75,6 +75,7 @@ export interface Booking {
   client_name?: string;
   client_phone?: string;
   client_country_code?: string | null;
+  items?: BookingItem[];
   customer_confirmation_token?: string | null;
   created_at?: string;
 }
